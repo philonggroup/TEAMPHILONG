@@ -334,6 +334,13 @@ function conclusionGuide() {
     '<h3>Người điều phối</h3><ul><li>Tóm tắt các hành động mới và rà lại với từng người phụ trách.</li><li>Chốt thông điệp cần truyền đạt cho đội ngũ.</li></ul>'+
     '<h3>Thành viên</h3><ul><li>Xác nhận đã nắm rõ công việc được giao.</li><li>Chấm điểm cuộc họp.</li></ul>','');
 }
+/* Tracy chốt 30/11/2026: có nút KẾT THÚC CUỘC HỌP ở mọi bước — bấm là chốt
+   biên bản và lưu thẳng vào Lịch sử họp, không phải lần tới bước B7. */
+function nutKetThuc() {
+  const s = data().session;
+  if (!s || s.endedAt) return '';
+  return '<button class="button ketthuc" data-action="end-meeting">'+icon('flag')+'Kết thúc cuộc họp</button>';
+}
 function closingActions() {
   const meeting = data().session;
   const baseline = meeting?.taskBaseline;
@@ -426,7 +433,7 @@ function overview() {
     ['money','Doanh thu tuần',getMetric('Doanh thu tuần')],['car','Xe tiếp nhận',getMetric('Xe tiếp nhận')],['safety','Kiểm tra an toàn',getMetric('Xe có phiếu kiểm tra an toàn')],
   ].filter(([, ,kpi])=>kpi).map(([symbol,title,kpi])=>stat(symbol,title,showNumber(kpi.actual,kpi.unit),'Mục tiêu '+showNumber(kpi.target,kpi.unit))).join('') : '';
   const open = d.issues.filter(item=>!item.solved).length;
-  return '<section class="hero"><div><p class="eyebrow">PHÒNG ĐIỀU HÀNH · '+label(branchSelect.value)+'</p><h1>'+meetingTitle()+'</h1><div class="hero-meta"><span>'+icon('calendar')+periodDate(d.session?.date||today())+'</span><span>'+icon('clock')+meetingMinutes()+' phút</span>'+pill(active?'Đang diễn ra':d.session?.endedAt?'Đã kết thúc':'Sẵn sàng họp',active?'good':'neutral')+'</div></div><button class="button yellow" data-action="start">'+icon('play')+(active?'Tiếp tục họp':d.session?.endedAt?'Bắt đầu buổi mới':isJoint()?'Bắt đầu họp chung':'Bắt đầu cuộc họp')+'</button></section>'+
+  return '<section class="hero"><div><p class="eyebrow">PHÒNG ĐIỀU HÀNH · '+label(branchSelect.value)+'</p><h1>'+meetingTitle()+'</h1><div class="hero-meta"><span>'+icon('calendar')+periodDate(d.session?.date||today())+'</span><span>'+icon('clock')+meetingMinutes()+' phút</span>'+pill(active?'Đang diễn ra':d.session?.endedAt?'Đã kết thúc':'Sẵn sàng họp',active?'good':'neutral')+'</div></div><div class="hero-actions session-actions"><button class="button yellow" data-action="start">'+icon('play')+(active?'Tiếp tục họp':d.session?.endedAt?'Bắt đầu buổi mới':isJoint()?'Bắt đầu họp chung':'Bắt đầu cuộc họp')+'</button>'+nutKetThuc()+'</div></section>'+
     weeklyHandover()+'<div class="stats">'+(metrics||stat('chart','KPI đạt',d.kpis.filter(kpi=>kpi.actual>=kpi.target).length+' / '+d.kpis.length,'Chỉ số '+periodName()))+stat('issue','Vấn đề đang mở',open,'Cần xử lý qua IDS')+'</div>'+(isJoint()?'<div class="wide-panel">'+comparisonPanel()+'</div>':'')+'<div class="dashboard"><div class="column">'+(isJoint()?'':kpiPanel(true))+tasksPanel(true)+(isJoint()?branchSummary():'')+'</div></div>';
 }
 /* Tracy chốt 24/11/2026: màn Tổng quan LUÔN có nút chọn bàn họp —
@@ -465,7 +472,7 @@ function meeting() {
   const index = steps.indexOf(step);
   const control = active?'<button class="button secondary clock" data-action="timer"></button>':'<button class="button primary" data-action="start">'+icon('play')+(d.session?.endedAt?'Bắt đầu buổi mới':'Bắt đầu cuộc họp')+'</button>';
   const next = index<steps.length-1?'<button class="button primary" data-action="next">'+(active?'Hoàn tất bước và tiếp tục':'Xem bước tiếp theo')+'</button>':'';
-  return pageTitle(meetingTitle(),label(isJoint()?branchNames.map(name=>name.split(' · ')[1]).join(' · '):branchSelect.value)+' · '+periodDate(d.session?.date||today())+' · '+dateText(d.session?.date||today()),'<div class="session-actions">'+control+'</div>')+
+  return pageTitle(meetingTitle(),label(isJoint()?branchNames.map(name=>name.split(' · ')[1]).join(' · '):branchSelect.value)+' · '+periodDate(d.session?.date||today())+' · '+dateText(d.session?.date||today()),'<div class="session-actions">'+control+nutKetThuc()+'</div>')+
     '<div class="dashboard"><div><div class="column"><p>'+step.detail+'</p>'+contentFor(step.key)+'</div><div class="step-footer"><button class="button secondary" data-action="prev" '+(index===0?'disabled':'')+'>Mục trước</button>'+next+'</div></div></div>';
 }
 function visionPage() {
@@ -494,7 +501,7 @@ function render() {
   else if (view==='annual') page = annualPlanPage();
   else if (view==='swot') page = swotPage();
   else page = pageTitle(stepTitle(view),stepByKey(view).detail,
-    '<button class="button secondary" data-view="excel">'+icon('excel')+'Nhập / Xuất Excel</button>')+contentFor(view);
+    '<div class="session-actions"><button class="button secondary" data-view="excel">'+icon('excel')+'Nhập / Xuất Excel</button>'+nutKetThuc()+'</div>')+contentFor(view);
   workspace.innerHTML = (['annual','swot'].includes(view)?'':periodNav()+weeklyPresetNav())+page;
   if (view==='vision') updateVisionTotals(workspace.querySelector('#vision-form'));
   if (view==='annual') updateAnnualTotals(workspace.querySelector('#annual-form'));
@@ -709,7 +716,8 @@ function finishMeeting() {
     d.rating = rating;
   }
   const s = d.session;
-  if (!s.done.includes('close')) s.done.push('close');
+  /* Kết thúc giữa bước thì không tự đánh dấu B7 đã rà soát, để số "x / 7" trung thực */
+  if (s.step==='close' && !s.done.includes('close')) s.done.push('close');
   s.endedAt ??= Date.now();
   s.tick = null;
   const snapshot = structuredClone({id:s.id,title:meetingTitle(s.weeklyPreset??'quick'),period:state.period,branch:branchSelect.value,comparison:isJoint()?comparisonRows():null,acknowledged:s.acknowledged??[],date:s.date,done:s.done,rating:d.rating,notes:d.notes,tasks:d.tasks,issues:d.issues,kpis:d.kpis,goals:d.goals,good:d.good,news:d.news,awards:awardLines(s.date)});
@@ -814,6 +822,15 @@ document.addEventListener('click',event=>{
       break;
     }
     case 'timer': toggleTimer();break;
+    case 'end-meeting': {
+      if (!session || session.endedAt) break;
+      const conLai = (steps.length-1) - session.done.filter(key=>key!=='close').length;
+      const hoi = 'Kết thúc cuộc họp và lưu biên bản vào Lịch sử họp?'
+        + (conLai>0 ? '\n\nCòn '+conLai+' bước chưa rà soát xong.' : '');
+      if (!window.confirm(hoi)) break;
+      finishMeeting();
+      break;
+    }
     case 'nominate-award': nominateAward(Number(key));break;
     case 'celebrate-award': celebrateAward(Number(key));break;
     case 'add': openEditor(key);break;

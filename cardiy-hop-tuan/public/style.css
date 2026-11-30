@@ -559,3 +559,8 @@ body.dang-khoa aside,body.dang-khoa main{filter:blur(6px);pointer-events:none;us
   box-shadow:0 16px 40px #04122c55;font-size:.85rem;font-weight:700;
   max-width:calc(100vw - 32px)}
 #ban-moi .button{font-size:.8rem;padding:.35rem .8rem}
+
+/* ───── Nút Kết thúc cuộc họp (app.js · nutKetThuc) ───── */
+.hero .hero-actions{flex:none;justify-self:start}
+.button.ketthuc{background:var(--accent-green);color:#fff;border-color:var(--accent-green)}
+.button.ketthuc svg{width:17px;height:17px}
