@@ -230,6 +230,9 @@
       '<span class="pill ' + (het ? 'miss' : 'neutral') + '">Đã đưa ' + suat + '</span></p>';
   }
   function nutTrangThai(v) {
+    /* Đã ghi sang app rồi thì không cho đẩy lại, tránh tạo dòng trùng. */
+    if (v.daLenApp) return '<span class="pill good">Đã lên app · ' + label(v.sheetId || '') + '</span>' +
+      pill(taskStatus(v), v.done ? 'good' : taskStatus(v) === 'Đang làm' ? 'warn' : 'neutral');
     const live = v.nguon === 'app';
     /* Việc chốt tại IDS chưa có trên app: bấm trạng thái nào thì đẩy sang app
        với đúng trạng thái đó — luồng Tracy chốt 24/11/2026. */
@@ -257,7 +260,7 @@
       : label(dateText(v.date) + (v.gio ? ' ' + v.gio : ''));
     const phu = label(nguoi) + (nguoi ? ' · ' : '') + oHan;
     const doBang = live && v.chiSo ? '<small class="viec-chiso">Đo bằng · ' + label(v.chiSo) + '</small>' : '';
-    const moApp = live && !compact
+    const moApp = (live || v.daLenApp) && !compact
       ? '<a class="button secondary" href="' + APP_VIEW + '&row=' + encodeURIComponent(v.sheetId) + '" target="_blank" rel="noopener">Mở trong app</a>' : '';
     /* Chưa xong ngay tuần 1 thì đẩy sang B5 · Vấn đề, không để trôi sang tuần 2.
        Tracy chốt 22/11/2026, nhắc lại 24/11/2026. */
@@ -292,7 +295,9 @@
       if (!nhom.has(k)) nhom.set(k,[]);
       nhom.get(k).push(v);
     }
-    return [...branchNames,'Chưa rõ chi nhánh'].filter(k => nhom.has(k)).map(k => {
+    /* Nhóm lạ (ví dụ "Tất cả chi nhánh") vẫn phải hiện — trước đây bị rơi mất. */
+    const nhomLa = [...nhom.keys()].filter(k => !branchNames.includes(k) && k !== 'Chưa rõ chi nhánh');
+    return [...branchNames,...nhomLa,'Chưa rõ chi nhánh'].filter(k => nhom.has(k)).map(k => {
       const t = nhom.get(k);
       const xong = t.filter(x => x.done).length;
       const tre = t.filter(x => taskLate(x)).length;
@@ -301,10 +306,31 @@
         t.map(v => dongViec(v,false)).join('');
     }).join('');
   }
+  /* Tracy chốt 30/11/2026: kỳ tháng / quý / năm giữ DANH SÁCH RIÊNG — không trộn
+     việc tuần sang — nhưng mỗi việc vẫn ghi thẳng lên app PHI LONG GROUP được
+     và có nút Làm mới, để việc chốt tại họp không nằm chết trong trình duyệt. */
+  const chuaLenApp = v => v.nguon !== 'app' && !v.daLenApp;
+  function thanhKy(tasks) {
+    const chua = tasks.filter(chuaLenApp).length;
+    const len = tasks.filter(v => v.daLenApp).length;
+    return '<p class="viec-live"><span class="pill ' + (chua ? 'warn' : 'good') + '">' +
+      (chua ? chua + ' việc CHƯA có trên app' : 'Mọi việc đã lên app') + '</span>' +
+      (len ? ' · ' + len + ' việc đã ghi sang PHI LONG GROUP' : '') + '</p>' +
+      '<p class="viec-luat">Bấm 1 trong 3 nút trạng thái ở dòng việc để ghi lên app, hoặc bấm ' +
+      '<strong>Kết thúc cuộc họp</strong> để đẩy hết một lượt.</p>';
+  }
   window.tasksPanel = function(compact) {
-    /* Live chỉ áp kỳ TUẦN — tháng / quý / năm giữ bản đã soạn. */
-    if (state.period !== 'week') return gocPanel(compact);
     if (!ds && !loi) return gocPanel(compact);
+    if (state.period !== 'week') {
+      const viec = data().tasks;
+      const ds3 = compact ? viec.slice(0,3).map(v => dongViec(v,true)).join('') : theoChiNhanh(viec);
+      const nut3 = compact ? '' :
+        '<button class="button secondary" type="button" data-action="viec-live">Làm mới</button>' +
+        '<a class="button secondary" href="' + APP_CHUA_LAM + '" target="_blank" rel="noopener">Mở trên app</a>';
+      return panel('Việc cần làm', viec.filter(v=>v.done).length + ' / ' + viec.length + ' đã hoàn thành',
+        '<div class="session-actions">' + nut3 + addButton('tasks','Thêm việc') + '</div>',
+        thanhKy(viec) + '<div class="list">' + (ds3 || '<p class="empty">Chưa có việc cần làm.</p>') + '</div>');
+    }
     const tasks = data().tasks;
     const list = compact
       ? tasks.slice(0,3).map(v => dongViec(v,true)).join('')
@@ -378,10 +404,19 @@
         headers:{'Content-Type':'application/x-www-form-urlencoded'}});
       const j = await r.json().catch(()=>null);
       if (!j || j.ok !== true) throw new Error((j && j.loi) || 'cầu nối không trả lời đúng');
-      /* Việc đã nằm trên app thì bỏ bản gõ tay, vòng đọc lại sẽ kéo về đúng dòng live. */
+      /* Kỳ tuần: bỏ bản gõ tay, vòng đọc lại kéo về đúng dòng live.
+         Kỳ tháng / quý / năm: KHÔNG đọc live nên phải giữ dòng lại, chỉ đóng dấu
+         đã lên app — bỏ đi là mất việc khỏi danh sách của kỳ đó. */
       const list = data().tasks;
       const i = list.findIndex(x => x.id === viec.id);
-      if (i > -1) list.splice(i,1);
+      if (state.period === 'week') { if (i > -1) list.splice(i,1); }
+      else if (i > -1) {
+        list[i].sheetId = j.id;
+        list[i].daLenApp = true;
+        list[i].owner = j.ho_va_ten || list[i].owner;
+        list[i].date = f.elements.han.value;
+        save();
+      }
       dangGhi = false;
       hopThoai.close();
       await lamMoi(false);
@@ -510,8 +545,54 @@
       lamMoi();
     }, LAM_MOI);
   }
+  /* ---------- đẩy hàng loạt khi kết thúc cuộc họp ---------- */
+  function maCuaNguoi(ten) {
+    const ns = (window.CARDIY_NHAN_SU && window.CARDIY_NHAN_SU.dangDung()) || [];
+    const k = gon(ten).toLowerCase();
+    const n = ns.find(x => gon(x.ten).toLowerCase() === k);
+    return n ? n.ma : '';
+  }
+  function demChuaLenApp() { return data().tasks.filter(chuaLenApp).length; }
+  async function dayMotViec(v) {
+    const ma = maCuaNguoi(v.owner);
+    if (!ma) return {ok:false, ten:v.title, loi:'chưa khớp người phụ trách trong NHAN_VIEN'};
+    const tt = TT_CHUAN.find(t => nhanTT(t) === taskStatus(v)) || TT_CHUAN[0];
+    const han = /^\d{4}-\d{2}-\d{2}$/.test(v.date || '') ? v.date : hanMacDinh();
+    const body = new URLSearchParams({khoa:KHOA, viec:'them_cong_viec', ten:v.title, ai:ma,
+      han:han, way:v.way || '', chi_so:v.chiSo || '', trang_thai:tt,
+      mo_ta:'Chốt tại cuộc họp · ' + branchSelect.value + ' · ' + periods[state.period].label,
+      nguoi:'Họp nhanh'}).toString();
+    try {
+      const r = await fetch(API,{method:'POST',body:body,
+        headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+      const j = await r.json().catch(()=>null);
+      if (!j || j.ok !== true) throw new Error((j && j.loi) || 'cầu nối không trả lời đúng');
+      v.sheetId = j.id;
+      v.daLenApp = true;
+      v.date = han;
+      v.owner = j.ho_va_ten || v.owner;
+      return {ok:true, ten:v.title, id:j.id};
+    } catch (e) { return {ok:false, ten:v.title, loi:String(e.message || e)}; }
+  }
+  async function dayTatCa() {
+    const can = data().tasks.filter(chuaLenApp);
+    if (!can.length) return {tong:0, xong:0, hong:[]};
+    dangGhi = true;
+    const hong = [];
+    let xong = 0;
+    for (const v of can) {
+      message('Đang đẩy việc lên app… ' + (xong + hong.length + 1) + '/' + can.length);
+      const kq = await dayMotViec(v);
+      if (kq.ok) xong++; else hong.push(kq);
+    }
+    dangGhi = false;
+    save();
+    return {tong:can.length, xong, hong};
+  }
   window.CARDIY_VIEC_LIVE = {
     doc: () => lamMoi(),
+    demChuaLenApp,
+    dayTatCa,
     danhSach: () => ds,
     loi: () => loi,
     docLuc: () => docLuc,

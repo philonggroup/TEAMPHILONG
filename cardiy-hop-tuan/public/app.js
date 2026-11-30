@@ -805,12 +805,27 @@ document.addEventListener('click',event=>{
     case 'open-branch': switchBranch(Number(id));break;
     case 'start':
       if (!session || session.endedAt) {
+        /* Tracy chốt 30/11/2026: bấm "Bắt đầu buổi mới" là TẠO TỪ ĐẦU — xoá sạch
+           nội dung buổi cũ. Chỉ số và mục tiêu giữ nguyên vì là số liệu của kỳ,
+           đọc live từ workbook chi nhánh, không phải nội dung cuộc họp. */
         if (session?.endedAt) {
+          const chuaLen = window.CARDIY_VIEC_LIVE?.demChuaLenApp?.() ?? 0;
+          const hoi = 'Bắt đầu buổi họp mới — tạo từ đầu?\n\n'
+            + 'XOÁ SẠCH: tin tốt · phản hồi · vấn đề (IDS) · việc cần làm · biên bản · điểm họp của buổi cũ.\n'
+            + 'GIỮ NGUYÊN: chỉ số, mục tiêu và biên bản cũ trong Lịch sử họp.'
+            + (chuaLen > 0 ? '\n\nCòn ' + chuaLen + ' việc CHƯA có trên app PHI LONG GROUP — xoá là mất hẳn.' : '');
+          if (!window.confirm(hoi)) break;
           d.good = [];
           d.news = [];
+          d.issues = [];
+          d.tasks = [];
+          d.notes = '';
+          d.rating = 0;
         }
         newSession('good');
         save();
+        /* Kỳ tuần: đọc lại ngay để việc live từ CONG_VIEC quay về đủ. */
+        window.CARDIY_VIEC_LIVE?.doc?.();
       }
       changeView('meeting');
       break;
@@ -831,9 +846,22 @@ document.addEventListener('click',event=>{
     case 'end-meeting': {
       if (!session || session.endedAt) break;
       const conLai = (steps.length-1) - session.done.filter(key=>key!=='close').length;
+      /* Tracy chốt 30/11/2026: kết thúc họp là đẩy luôn việc chưa có trên app
+         sang bảng CONG_VIEC, hỏi xác nhận trước rồi mới ghi. */
+      const chuaLen = window.CARDIY_VIEC_LIVE?.demChuaLenApp?.() ?? 0;
       const hoi = 'Kết thúc cuộc họp và lưu biên bản vào Lịch sử họp?'
-        + (conLai>0 ? '\n\nCòn '+conLai+' bước chưa rà soát xong.' : '');
+        + (conLai>0 ? '\n\nCòn '+conLai+' bước chưa rà soát xong.' : '')
+        + (chuaLen>0 ? '\n\nĐồng ý là đẩy '+chuaLen+' việc chưa có trên app lên PHI LONG GROUP, rồi mới chốt biên bản.' : '');
       if (!window.confirm(hoi)) break;
+      if (chuaLen>0 && window.CARDIY_VIEC_LIVE?.dayTatCa) {
+        window.CARDIY_VIEC_LIVE.dayTatCa().then(kq=>{
+          finishMeeting();
+          if (kq.hong.length) message('Đã đẩy '+kq.xong+'/'+kq.tong+' việc lên app. CHƯA đẩy được: '
+            + kq.hong.map(x=>x.ten+' ('+x.loi+')').join(' · '));
+          else if (kq.xong) message('Đã chốt biên bản và đẩy '+kq.xong+' việc lên app PHI LONG GROUP.');
+        });
+        break;
+      }
       finishMeeting();
       break;
     }
