@@ -214,80 +214,134 @@
     const r = (list || []).map(ve).join('');
     return r ? '<ul>' + r + '</ul>' : '';
   }
+  /* ──────────────────────────────────────────────────────────────────
+     Tracy chốt 30/11/2026: biên bản IN RA phải theo đúng mẫu chuẩn
+     "Biên bản họp nhanh theo 4DX" — 4 nguyên tắc 4DX, vấn đề theo IDS,
+     ký xác nhận cuối trang. Mẫu này thay bố cục cũ.
+     ────────────────────────────────────────────────────────────────── */
+  const CHO_GHI = '<span class="chotay">____________________</span>';
+  const hoacTrong = (v, mac) => gon(v) || mac;
+  function bangDiem() {
+    const d = data();
+    if (isJoint() && typeof comparisonRows === 'function') {
+      const rows = comparisonRows();
+      if (!rows.length) return '<p class="trong">Kỳ này chưa có chỉ số.</p>';
+      return '<table><thead><tr><th>Chỉ số</th>' +
+        branchNames.map(t => '<th>' + esc(t.split(' · ')[1] || t) + '</th>').join('') +
+        '</tr></thead><tbody>' + rows.map(r => '<tr><td>' + esc(r.title) + '</td>' +
+        r.values.map(k => '<td>' + (k ? esc(showNumber(k.actual, k.unit) + ' / ' + showNumber(k.target, k.unit)) : '—') + '</td>').join('') +
+        '</tr>').join('') + '</tbody></table>';
+    }
+    const ds = data().kpis || [];
+    if (!ds.length) return '<p class="trong">Kỳ này chưa có chỉ số.</p>';
+    return '<table><thead><tr><th>Chỉ số</th><th>Thực hiện / Chỉ tiêu</th><th>Kết quả</th></tr></thead><tbody>' +
+      ds.map(k => '<tr><td>' + esc(k.title) + '</td><td>' +
+        esc(showNumber(k.actual, k.unit) + ' / ' + showNumber(k.target, k.unit)) + '</td><td>' +
+        (k.actual >= k.target ? 'Đạt' : 'Chưa đạt') + '</td></tr>').join('') + '</tbody></table>';
+  }
+  function khoiIds() {
+    const ds = data().issues || [];
+    if (!ds.length) return '<p class="trong">Kỳ này không có vấn đề nào được nêu.</p>';
+    return ds.map(x => '<div class="ids"><h3>' + esc(x.title) + (x.branch ? ' · ' + esc(x.branch) : '') + '</h3>' +
+      '<p><b>Nhận diện</b> · ' + esc(hoacTrong(x.cause, 'Chưa ghi nguyên nhân cốt lõi.')) +
+      ' Trạng thái: ' + esc(issueStatus(x)) + '.</p>' +
+      '<p><b>Thảo luận</b> · ' + esc(hoacTrong(x.discussion, 'Chưa ghi nội dung thảo luận.')) + '</p>' +
+      '<p><b>Xử lý</b> · ' + esc(hoacTrong(x.solution, 'Chưa chốt hành động.')) +
+      (x.owner ? ' Người phụ trách: ' + esc(x.owner) + '.' : '') + '</p></div>').join('');
+  }
   function trang() {
     const d = data();
     const s = d.session || {};
     const ky = kho();
     const nguoi = nhanSu();
     const tenBan = branchSelect.value;
+    const ngayHop = s.date || today();
+    const tenKy = periods[state.period].label.toLocaleLowerCase('vi-VN');
+    const tieuDe = 'Biên bản họp nhanh ' + tenKy + ' theo 4DX';
+    const dongCN = isJoint()
+      ? branchNames.map(t => esc(t)).join('  •  ')
+      : esc(tenBan);
+    const daRaSoat = (s.done || []).map(k => esc(stepTitle(k))).join(', ');
+
     const bangKy = '<table class="kn"><thead><tr><th>#</th><th>Họ và tên</th><th>Vị trí</th>' +
-      '<th>Xác nhận</th><th>Chữ ký</th></tr></thead><tbody>' +
-      (nguoi.length ? nguoi : ky).map((n,i) => {
+      '<th>Chi nhánh</th><th>Xác nhận đã nắm rõ</th><th>Chữ ký</th></tr></thead><tbody>' +
+      ((nguoi.length ? nguoi : ky).map((n, i) => {
         const x = ky.find(y => y.ma === (n.ma || n)) || null;
-        return '<tr><td>' + (i+1) + '</td><td>' + esc(n.ten || '') + '</td><td>' + esc(n.viTri || '') + '</td>' +
+        return '<tr><td>' + (i + 1) + '</td><td>' + esc(n.ten || '') + '</td><td>' + esc(n.viTri || '') + '</td>' +
+          '<td>' + esc(n.ban || '') + '</td>' +
           '<td>' + (x ? 'Đã xác nhận · ' + esc(x.luc) : '') + '</td><td></td></tr>';
-      }).join('') + '</tbody></table>';
+      }).join('') || '<tr><td colspan="6">Chưa có danh sách nhân sự.</td></tr>') + '</tbody></table>';
+
+    const bangMucTieu = bangHoac(['Mục tiêu tối quan trọng (WIG)', 'Người phụ trách', 'Cột mốc', 'Trạng thái'],
+      (d.goals || []).map(x => '<tr><td>' + esc(x.title) + '</td><td>' + esc(x.owner || '') +
+        '</td><td>' + esc(x.milestones || '') + '</td><td>' + esc(x.status || '') + '</td></tr>').join(''));
+
+    const bangDanDat = bangHoac(['Chỉ số dẫn dắt', 'Nhân sự phụ trách', 'Chỉ tiêu', 'Thực hiện'],
+      (d.kpis || []).map(x => '<tr><td>' + esc(x.title) + '</td><td>' + esc(x.owner || '') +
+        '</td><td>' + esc(showNumber(x.target, x.unit)) + '</td><td>' +
+        esc(showNumber(x.actual, x.unit)) + '</td></tr>').join(''));
+
+    const bangCamKet = bangHoac(['Đầu việc', 'Phụ trách', 'Chi nhánh', 'Hạn', 'Trạng thái'],
+      (d.tasks || []).map(x => '<tr><td>' + esc(x.title) + '</td><td>' + esc(x.owner || '') +
+        '</td><td>' + esc(x.branch || '') + '</td><td>' + esc(x.date ? dateText(x.date) : 'Chưa đặt') +
+        '</td><td>' + esc(taskStatus(x)) + (taskLate(x) ? ' · Trễ' : '') + '</td></tr>').join(''));
+
+    const khoiTinTot = (d.good || []).length
+      ? '<ul>' + d.good.map(x => '<li>' + esc(x.title) + (x.owner ? ' — ' + esc(x.owner) : '') + '</li>').join('') + '</ul>'
+      : '<p class="trong">Kỳ này chưa ghi tin tốt.</p>';
+    const khoiPhanHoi = (d.news || []).length
+      ? '<ul>' + d.news.map(x => '<li>' + esc(x.title) +
+          esc([x.sentiment, x.source, x.owner].filter(Boolean).length ? ' — ' + [x.sentiment, x.source, x.owner].filter(Boolean).join(' · ') : '') +
+          '</li>').join('') + '</ul>'
+      : '';
 
     return '<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8">' +
-      '<title>Biên bản họp · ' + esc(tenBan) + '</title><style>' +
-      '*{box-sizing:border-box}body{margin:0;padding:28px 32px;font:14px/1.6 "Times New Roman",Times,serif;color:#111}' +
-      'h1{font-size:19px;text-align:center;margin:0 0 4px;text-transform:uppercase}' +
-      '.phu{text-align:center;font-size:13px;color:#444;margin:0 0 18px}' +
-      'h2{font-size:14px;margin:18px 0 6px;text-transform:uppercase;border-bottom:1px solid #999;padding-bottom:3px}' +
+      '<title>' + esc(tieuDe) + ' · ' + esc(tenBan) + '</title><style>' +
+      '*{box-sizing:border-box}body{margin:0;padding:26px 30px;font:13.5px/1.55 "Times New Roman",Times,serif;color:#111}' +
+      '.dau{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#444;border-bottom:1px solid #999;padding-bottom:4px;margin-bottom:14px}' +
+      'h1{font-size:18px;text-align:center;margin:0 0 4px;text-transform:uppercase}' +
+      '.phu{text-align:center;font-size:12.5px;color:#333;margin:0 0 3px}' +
+      'h2{font-size:13.5px;margin:16px 0 5px;text-transform:uppercase;border-bottom:1px solid #999;padding-bottom:3px}' +
+      'h3{font-size:13px;margin:10px 0 3px}' +
       'ul{margin:4px 0;padding-left:20px}li{margin:3px 0}' +
-      'table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}' +
-      'th,td{border:1px solid #666;padding:5px 7px;text-align:left;vertical-align:top}' +
-      'th{background:#eee}.kn td:last-child{height:40px;min-width:120px}' +
-      '.thongtin td{border:0;padding:2px 0}.thongtin td:first-child{width:150px;font-weight:bold}' +
-      '.chuky{display:flex;justify-content:space-between;margin-top:34px;text-align:center;font-size:13px}' +
-      '.chuky div{width:45%}.chuky p{margin:0}.chuky .ten{margin-top:62px;font-weight:bold}' +
-      'h3{font-size:13px;margin:12px 0 4px}.trong{font-style:italic;color:#666;margin:4px 0}' +
-      '@media print{body{padding:0}@page{margin:16mm}}' +
+      'table{width:100%;border-collapse:collapse;margin-top:5px;font-size:12.5px}' +
+      'th,td{border:1px solid #666;padding:4px 6px;text-align:left;vertical-align:top}' +
+      'th{background:#eee}.kn td:last-child{height:38px;min-width:110px}' +
+      '.thongtin td{border:0;padding:2px 0}.thongtin td:first-child{width:160px;font-weight:bold}' +
+      '.chotay{letter-spacing:.06em}' +
+      '.ids{margin:8px 0 10px}.ids p{margin:2px 0}' +
+      '.chuky{display:flex;justify-content:space-between;margin-top:30px;text-align:center;font-size:12.5px}' +
+      '.chuky div{width:45%}.chuky p{margin:0}.chuky .ten{margin-top:58px;font-weight:bold}' +
+      '.trong{font-style:italic;color:#555;margin:4px 0}' +
+      '@media print{body{padding:0}@page{margin:15mm}h2{break-after:avoid}table{break-inside:auto}tr{break-inside:avoid}}' +
       '</style></head><body>' +
-      '<h1>Biên bản họp</h1>' +
-      '<p class="phu">CARDIY · Họp nhanh — ' + esc(tenBan) + '</p>' +
-      '<table class="thongtin"><tr><td>Kỳ họp</td><td>' + esc(nhanKy()) + '</td></tr>' +
-      '<tr><td>Ngày lập</td><td>' + esc(gio(new Date())) + '</td></tr>' +
-      (s.date ? '<tr><td>Ngày họp</td><td>' + esc(s.date) + '</td></tr>' : '') +
-      (d.rating ? '<tr><td>Điểm buổi họp</td><td>' + esc(d.rating) + ' / 10</td></tr>' : '') +
-      '<tr><td>Số người xác nhận</td><td>' + ky.length + (nguoi.length ? ' / ' + nguoi.length : '') + '</td></tr>' +
+      '<div class="dau">CARDIY  |  PHI LONG AUTO</div>' +
+      '<h1>' + esc(tieuDe) + '</h1>' +
+      '<p class="phu">Ngày họp ' + esc(dateText(ngayHop)) + '  •  Kỳ báo cáo ' + esc(periodDate(ngayHop)) + '</p>' +
+      '<p class="phu">' + dongCN + '</p>' +
+      '<table class="thongtin">' +
+      '<tr><td>Chủ trì</td><td>' + CHO_GHI + '</td></tr>' +
+      '<tr><td>Thư ký</td><td>' + CHO_GHI + '</td></tr>' +
+      '<tr><td>Thành phần dự họp</td><td>' + ky.length + (nguoi.length ? ' / ' + nguoi.length : '') + ' người xác nhận có mặt</td></tr>' +
+      '<tr><td>Mục đã rà soát</td><td>' + (daRaSoat || 'Chưa ghi nhận') + '</td></tr>' +
+      '<tr><td>Điểm buổi họp</td><td>' + (d.rating ? esc(d.rating) + ' / 10' : 'Chưa chấm') + '</td></tr>' +
+      '<tr><td>Ngày lập biên bản</td><td>' + esc(gio(new Date())) + '</td></tr>' +
       '</table>' +
-      /* Tracy chốt 24/11/2026: biên bản mở bằng BẢN TỔNG HỢP, rồi đúng
-         hai mục — 1. Vấn đề cần giải quyết · 2. Danh sách hành động kèm
-         người thực hiện. Tin tốt và phản hồi không đưa vào biên bản gửi
-         sếp, để tờ giấy chỉ còn việc phải làm và ai làm. */
-      '<h2>Bản tổng hợp</h2>' +
-      '<h3>Mục tiêu</h3>' + bangHoac(['Mục tiêu','Người phụ trách','Trạng thái'],
-        (d.goals || []).map(x => '<tr><td>' + esc(x.title) + '</td><td>' + esc(x.owner || '') +
-          '</td><td>' + esc(x.status || '') + '</td></tr>').join('')) +
-      '<h3>Hành động mới cần xác nhận</h3>' + bangHoac(
-        ['Hành động','Người phụ trách','Chi nhánh','Hạn hoàn thành'],
-        (d.tasks || []).filter(x => !x.done).map(x => '<tr><td>' + esc(x.title) + '</td><td>' +
-          esc(x.owner || '') + '</td><td>' + esc(x.branch || '') + '</td><td>' +
-          esc(x.date || '') + '</td></tr>').join('')) +
-      '<h3>Chỉ số dẫn dắt · nhân sự phụ trách</h3>' + bangHoac(
-        ['Chỉ số dẫn dắt','Nhân sự phụ trách','Chỉ tiêu','Thực tế','Kết quả'],
-        (d.kpis || []).map(x => '<tr><td>' + esc(x.title) + '</td><td>' + esc(x.owner || '') +
-          '</td><td>' + esc(showNumber(x.target, x.unit)) + '</td><td>' +
-          esc(showNumber(x.actual, x.unit)) + '</td><td>' +
-          (x.actual >= x.target ? 'Đạt' : 'Chưa đạt') + '</td></tr>').join('')) +
-      '<h2>1. Vấn đề cần giải quyết</h2>' + bangHoac(
-        ['Vấn đề','Mức ưu tiên','Hành động đã chốt','Người phụ trách','Trạng thái'],
-        (d.issues || []).map(x => '<tr><td>' + esc(x.title) + '</td><td>' + esc(x.priority || '') +
-          '</td><td>' + esc(x.solution || 'Chưa chốt') + '</td><td>' + esc(x.owner || '') +
-          '</td><td>' + (x.solved ? 'Đã giải quyết' : 'Đang xử lý') + '</td></tr>').join('')) +
-      '<h2>2. Danh sách hành động · người thực hiện</h2>' + bangHoac(
-        ['Hành động','Người thực hiện','Chỉ số dẫn dắt','Chi nhánh','Hạn hoàn thành','Trạng thái'],
-        (d.tasks || []).map(x => '<tr><td>' + esc(x.title) + '</td><td>' + esc(x.owner || '') +
-          '</td><td>' + esc(x.chiSo || '') + '</td><td>' + esc(x.branch || '') + '</td><td>' +
-          esc(x.date || '') + '</td><td>' + esc(x.done ? 'Hoàn thành' : (x.status || 'Chờ thực hiện')) +
-          '</td></tr>').join('')) +
-      (d.notes ? '<h2>Kết luận và thông điệp</h2><p>' + esc(d.notes).replace(/\n/g,'<br>') + '</p>' : '') +
+      '<h2>Tin tốt</h2>' + khoiTinTot +
+      '<h2>1 · Tập trung vào mục tiêu tối quan trọng</h2>' + bangMucTieu +
+      '<h2>2 · Hành động theo chỉ số dẫn dắt</h2>' + bangDanDat +
+      '<h2>3 · Duy trì bảng điểm theo kết quả ' + esc(tenKy) + '</h2>' +
+      '<p class="trong">Các ô ghi thực hiện / chỉ tiêu.</p>' + bangDiem() +
+      '<h2>4 · Duy trì nhịp cam kết thực hiện</h2>' + bangCamKet +
+      '<h2>Vấn đề cần xử lý theo IDS</h2>' + khoiIds() +
+      (khoiPhanHoi ? '<h2>Phản hồi ghi nhận</h2>' + khoiPhanHoi : '') +
+      '<h2>Kết luận và nội dung truyền đạt</h2>' +
+      (d.notes ? '<p>' + esc(d.notes).replace(/\n/g, '<br>') + '</p>' : '<p class="trong">Chưa ghi nội dung truyền đạt.</p>') +
       '<h2>Ký nhận của thành viên tham gia</h2>' +
-      '<p style="font-size:13px;margin:2px 0 0">Các thành viên dưới đây xác nhận đã nắm rõ công việc được giao.</p>' +
+      '<p style="font-size:12.5px;margin:2px 0 0">Các thành viên dưới đây xác nhận đã nắm rõ công việc được giao.</p>' +
       bangKy +
-      '<div class="chuky"><div><p>Người điều phối</p><p class="ten">&nbsp;</p></div>' +
-      '<div><p>Quản lý chi nhánh</p><p class="ten">&nbsp;</p></div></div>' +
+      '<div class="chuky"><div><p>Chủ trì xác nhận</p><p class="ten">&nbsp;</p></div>' +
+      '<div><p>Người lập biên bản</p><p class="ten">&nbsp;</p></div></div>' +
       '</body></html>';
   }
   function inRa() {
