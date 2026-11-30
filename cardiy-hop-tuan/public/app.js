@@ -734,7 +734,7 @@ function finishMeeting() {
   if (s.step==='close' && !s.done.includes('close')) s.done.push('close');
   s.endedAt ??= Date.now();
   s.tick = null;
-  const snapshot = structuredClone({id:s.id,title:meetingTitle(s.weeklyPreset??'quick'),period:state.period,branch:branchSelect.value,comparison:isJoint()?comparisonRows():null,acknowledged:s.acknowledged??[],date:s.date,done:s.done,rating:d.rating,notes:d.notes,tasks:d.tasks,issues:d.issues,kpis:d.kpis,goals:d.goals,good:d.good,news:d.news,awards:awardLines(s.date)});
+  const snapshot = structuredClone({id:s.id,title:meetingTitle(s.weeklyPreset??'quick'),period:state.period,branch:branchSelect.value,comparison:isJoint()?comparisonRows():null,acknowledged:s.acknowledged??[],kyNhan:d.kyNhan??[],date:s.date,done:s.done,rating:d.rating,notes:d.notes,tasks:d.tasks,issues:d.issues,kpis:d.kpis,goals:d.goals,good:d.good,news:d.news,awards:awardLines(s.date)});
   const index = d.history.findIndex(item=>item.id===s.id);
   if (index===-1) d.history.push(snapshot);
   else d.history[index] = snapshot;
@@ -951,16 +951,27 @@ document.addEventListener('click',event=>{
       break;
     case 'view-report': {
       const item = findReport(id);
+      /* Tracy chốt 30/11/2026: xem lại biên bản cũ cũng ra đúng phiếu mẫu chuẩn 4DX,
+         in được, ký xác nhận được — không còn bản chữ thô cũ. */
+      if (window.CARDIY_BIEN_BAN?.inRa) {
+        window.CARDIY_BIEN_BAN.inRa(false,item);
+        message('Đã mở phiếu biên bản ở tab mới — bấm In để ký xác nhận.');
+        break;
+      }
       workspace.innerHTML = periodNav()+pageTitle('Biên bản họp',label(item.branch)+' · '+periodDate(item.date,item.period||'week')+' · '+dateText(item.date),'<div class="session-actions"><button class="button secondary" data-view="history">Về lịch sử</button><button class="button primary" data-action="export" data-id="'+id+'">'+icon('download')+'Tải biên bản</button></div>')+panel('Nội dung cuộc họp','','','<pre class="report">'+label(reportText(item))+'</pre>');
       window.scrollTo(0,0);
       break;
     }
     case 'export': {
       const item = findReport(id);
-      const url = URL.createObjectURL(new Blob(['\ufeff',reportText(item)],{type:'text/plain;charset=utf-8'}));
+      const phieu = window.CARDIY_BIEN_BAN?.trang;
+      const noiDung = phieu ? phieu(item) : reportText(item);
+      const url = URL.createObjectURL(phieu
+        ? new Blob([noiDung],{type:'text/html;charset=utf-8'})
+        : new Blob(['\ufeff',noiDung],{type:'text/plain;charset=utf-8'}));
       const link = document.createElement('a');
       link.href = url;
-      link.download = (item.comparison?'CARDIY-Hop-chung-':'CARDIY-Hop-nhanh-')+(item.period||'week')+'-'+item.date+'.txt';
+      link.download = (item.comparison?'Bien-ban-hop-chung-':'Bien-ban-hop-')+(item.period||'week')+'-'+item.date+(phieu?'.html':'.txt');
       link.click();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
       break;

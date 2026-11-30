@@ -221,10 +221,9 @@
      ────────────────────────────────────────────────────────────────── */
   const CHO_GHI = '<span class="chotay">____________________</span>';
   const hoacTrong = (v, mac) => gon(v) || mac;
-  function bangDiem() {
-    const d = data();
-    if (isJoint() && typeof comparisonRows === 'function') {
-      const rows = comparisonRows();
+  function bangDiem(d, soSanh) {
+    const rows = soSanh || (!soSanh && !d.__luu && isJoint() && typeof comparisonRows === 'function' ? comparisonRows() : null);
+    if (rows) {
       if (!rows.length) return '<p class="trong">Kỳ này chưa có chỉ số.</p>';
       return '<table><thead><tr><th>Chỉ số</th>' +
         branchNames.map(t => '<th>' + esc(t.split(' · ')[1] || t) + '</th>').join('') +
@@ -232,15 +231,15 @@
         r.values.map(k => '<td>' + (k ? esc(showNumber(k.actual, k.unit) + ' / ' + showNumber(k.target, k.unit)) : '—') + '</td>').join('') +
         '</tr>').join('') + '</tbody></table>';
     }
-    const ds = data().kpis || [];
+    const ds = d.kpis || [];
     if (!ds.length) return '<p class="trong">Kỳ này chưa có chỉ số.</p>';
     return '<table><thead><tr><th>Chỉ số</th><th>Thực hiện / Chỉ tiêu</th><th>Kết quả</th></tr></thead><tbody>' +
       ds.map(k => '<tr><td>' + esc(k.title) + '</td><td>' +
         esc(showNumber(k.actual, k.unit) + ' / ' + showNumber(k.target, k.unit)) + '</td><td>' +
         (k.actual >= k.target ? 'Đạt' : 'Chưa đạt') + '</td></tr>').join('') + '</tbody></table>';
   }
-  function khoiIds() {
-    const ds = data().issues || [];
+  function khoiIds(d) {
+    const ds = d.issues || [];
     if (!ds.length) return '<p class="trong">Kỳ này không có vấn đề nào được nêu.</p>';
     return ds.map(x => '<div class="ids"><h3>' + esc(x.title) + (x.branch ? ' · ' + esc(x.branch) : '') + '</h3>' +
       '<p><b>Nhận diện</b> · ' + esc(hoacTrong(x.cause, 'Chưa ghi nguyên nhân cốt lõi.')) +
@@ -249,19 +248,23 @@
       '<p><b>Xử lý</b> · ' + esc(hoacTrong(x.solution, 'Chưa chốt hành động.')) +
       (x.owner ? ' Người phụ trách: ' + esc(x.owner) + '.' : '') + '</p></div>').join('');
   }
-  function trang() {
-    const d = data();
-    const s = d.session || {};
-    const ky = kho();
+  /* bb = một biên bản đã lưu trong Lịch sử họp. Không truyền thì lấy buổi đang họp.
+     Tracy chốt 30/11/2026: cả hai đường ra biên bản dùng chung MỘT mẫu chuẩn 4DX. */
+  function trang(bb) {
+    const d = bb ? Object.assign({__luu: true}, bb) : data();
+    const s = bb ? {date: bb.date, done: bb.done || []} : (data().session || {});
+    const ky = bb ? (bb.kyNhan || []) : kho();
     const nguoi = nhanSu();
-    const tenBan = branchSelect.value;
+    const tenBan = bb ? (bb.branch || '') : branchSelect.value;
+    const kyId = bb ? (bb.period || 'week') : state.period;
     const ngayHop = s.date || today();
-    const tenKy = periods[state.period].label.toLocaleLowerCase('vi-VN');
+    const tenKy = periods[kyId].label.toLocaleLowerCase('vi-VN');
     const tieuDe = 'Biên bản họp nhanh ' + tenKy + ' theo 4DX';
-    const dongCN = isJoint()
+    const chung = bb ? !!bb.comparison : isJoint();
+    const dongCN = chung
       ? branchNames.map(t => esc(t)).join('  •  ')
       : esc(tenBan);
-    const daRaSoat = (s.done || []).map(k => esc(stepTitle(k))).join(', ');
+    const daRaSoat = (s.done || []).map(k => esc(stepTitle(k, kyId))).join(', ');
 
     const bangKy = '<table class="kn"><thead><tr><th>#</th><th>Họ và tên</th><th>Vị trí</th>' +
       '<th>Chi nhánh</th><th>Xác nhận đã nắm rõ</th><th>Chữ ký</th></tr></thead><tbody>' +
@@ -317,7 +320,7 @@
       '</style></head><body>' +
       '<div class="dau">CARDIY  |  PHI LONG AUTO</div>' +
       '<h1>' + esc(tieuDe) + '</h1>' +
-      '<p class="phu">Ngày họp ' + esc(dateText(ngayHop)) + '  •  Kỳ báo cáo ' + esc(periodDate(ngayHop)) + '</p>' +
+      '<p class="phu">Ngày họp ' + esc(dateText(ngayHop)) + '  •  Kỳ báo cáo ' + esc(periodDate(ngayHop, kyId)) + '</p>' +
       '<p class="phu">' + dongCN + '</p>' +
       '<table class="thongtin">' +
       '<tr><td>Chủ trì</td><td>' + CHO_GHI + '</td></tr>' +
@@ -331,9 +334,9 @@
       '<h2>1 · Tập trung vào mục tiêu tối quan trọng</h2>' + bangMucTieu +
       '<h2>2 · Hành động theo chỉ số dẫn dắt</h2>' + bangDanDat +
       '<h2>3 · Duy trì bảng điểm theo kết quả ' + esc(tenKy) + '</h2>' +
-      '<p class="trong">Các ô ghi thực hiện / chỉ tiêu.</p>' + bangDiem() +
+      '<p class="trong">Các ô ghi thực hiện / chỉ tiêu.</p>' + bangDiem(d, bb ? bb.comparison : null) +
       '<h2>4 · Duy trì nhịp cam kết thực hiện</h2>' + bangCamKet +
-      '<h2>Vấn đề cần xử lý theo IDS</h2>' + khoiIds() +
+      '<h2>Vấn đề cần xử lý theo IDS</h2>' + khoiIds(d) +
       (khoiPhanHoi ? '<h2>Phản hồi ghi nhận</h2>' + khoiPhanHoi : '') +
       '<h2>Kết luận và nội dung truyền đạt</h2>' +
       (d.notes ? '<p>' + esc(d.notes).replace(/\n/g, '<br>') + '</p>' : '<p class="trong">Chưa ghi nội dung truyền đạt.</p>') +
@@ -346,8 +349,8 @@
   }
   /* tuIn = false: chỉ dựng phiếu, không tự bật hộp in — dùng cho lúc
      chốt biên bản, để thư ký xem lại rồi mới in. */
-  function inRa(tuIn) {
-    const html = trang();
+  function inRa(tuIn, bb) {
+    const html = trang(bb);
     const w = window.open('', '_blank');
     if (w && w.document) {
       w.document.open();
@@ -361,7 +364,8 @@
     const b = new Blob([html], {type: 'text/html;charset=utf-8'});
     const a = document.createElement('a');
     a.href = URL.createObjectURL(b);
-    a.download = 'bien-ban-hop-' + gon(branchSelect.value).replace(/[^A-Za-z0-9]+/g,'-') + '.html';
+    a.download = 'bien-ban-hop-' + gon((bb && bb.branch) || branchSelect.value).replace(/[^A-Za-z0-9]+/g,'-') +
+      (bb && bb.date ? '-' + bb.date : '') + '.html';
     document.body.appendChild(a);
     a.click();
     a.remove();
