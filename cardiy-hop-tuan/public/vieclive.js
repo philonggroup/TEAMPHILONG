@@ -50,6 +50,17 @@
   let dangDoc = false;
   let hen = null;
   let dangGhi = false;
+  /* Tracy chốt 22/11/2026, lặp lại 30/11/2026: màn họp chỉ nhìn việc CHƯA XONG
+     (trang_thai <> "3.Hoàn thành"), đúng lát cắt _CV_CHUA_LAM của app. Việc đã xong
+     vẫn giữ nguyên trong dữ liệu, bấm nút mới hiện. */
+  let hienXong = false;
+  const locHien = ds2 => hienXong ? ds2 : ds2.filter(v => !v.done);
+  function nutHienXong(ds2) {
+    const n = ds2.filter(v => v.done).length;
+    if (!n && !hienXong) return '';
+    return '<button class="button secondary" type="button" data-action="viec-xong">' +
+      (hienXong ? 'Ẩn ' + n + ' việc đã xong' : 'Hiện ' + n + ' việc đã xong') + '</button>';
+  }
 
   /* ---------- đọc CSV ---------- */
   function tachCsv(text) {
@@ -323,24 +334,30 @@
     if (!ds && !loi) return gocPanel(compact);
     if (state.period !== 'week') {
       const viec = data().tasks;
-      const ds3 = compact ? viec.slice(0,3).map(v => dongViec(v,true)).join('') : theoChiNhanh(viec);
+      const hien3 = locHien(viec);
+      const ds3 = compact ? hien3.slice(0,3).map(v => dongViec(v,true)).join('') : theoChiNhanh(hien3);
       const nut3 = compact ? '' :
+        nutHienXong(viec) +
         '<button class="button secondary" type="button" data-action="viec-live">Làm mới</button>' +
         '<a class="button secondary" href="' + APP_CHUA_LAM + '" target="_blank" rel="noopener">Mở trên app</a>';
       return panel('Việc cần làm', viec.filter(v=>v.done).length + ' / ' + viec.length + ' đã hoàn thành',
         '<div class="session-actions">' + nut3 + addButton('tasks','Thêm việc') + '</div>',
-        thanhKy(viec) + '<div class="list">' + (ds3 || '<p class="empty">Chưa có việc cần làm.</p>') + '</div>');
+        thanhKy(viec) + '<div class="list">' + (ds3 ||
+          '<p class="empty">' + (viec.length ? 'Mọi việc đều đã hoàn thành.' : 'Chưa có việc cần làm.') + '</p>') + '</div>');
     }
     const tasks = data().tasks;
+    const hien = locHien(tasks);
     const list = compact
-      ? tasks.slice(0,3).map(v => dongViec(v,true)).join('')
-      : theoChiNhanh(tasks);
+      ? hien.slice(0,3).map(v => dongViec(v,true)).join('')
+      : theoChiNhanh(hien);
     const nut = compact ? '' :
+      nutHienXong(tasks) +
       '<button class="button secondary" type="button" data-action="viec-live">Đọc lại từ app</button>' +
       '<a class="button secondary" href="' + APP_CHUA_LAM + '" target="_blank" rel="noopener">Mở trên app</a>';
     return panel('Việc cần làm', tasks.filter(v=>v.done).length + ' / ' + tasks.length + ' đã hoàn thành',
       '<div class="session-actions">' + nut + addButton('tasks','Thêm việc') + '</div>',
-      thanhTrangThai() + '<div class="list">' + (list || '<p class="empty">App chưa giao việc nào cho bàn này.</p>') + '</div>');
+      thanhTrangThai() + '<div class="list">' + (list ||
+        '<p class="empty">' + (tasks.length ? 'Mọi việc đều đã hoàn thành.' : 'App chưa giao việc nào cho bàn này.') + '</p>') + '</div>');
   };
 
   /* ---------- đưa việc chốt tại IDS sang app PHI LONG GROUP ---------- */
@@ -508,6 +525,11 @@
     if (!event.target.closest('[data-action="viec-live"]')) return;
     loi = '';
     lamMoi();
+  });
+  document.addEventListener('click', event => {
+    if (!event.target.closest('[data-action="viec-xong"]')) return;
+    hienXong = !hienXong;
+    render();
   });
 
   /* ---------- nút trạng thái: ghi thẳng về bảng CONG_VIEC ---------- */
