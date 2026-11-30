@@ -91,19 +91,13 @@ const addButton = (key,title) => '<button class="button secondary" data-action="
 const editButton = (key,id) => '<button class="icon-button" data-action="edit" data-key="'+key+'" data-id="'+id+'" aria-label="Chỉnh sửa">'+icon('edit')+'</button>';
 const pill = (text,kind) => '<span class="pill '+kind+'">'+text+'</span>';
 
-function seed(branch) {
-  const values = [[93,16,66,225,86],[74,12,71,172,67],[67,10,75,155,62]][branch];
-  const scales = [[90,20,70,220,80],[75,15,70,180,65],[60,15,70,160,55]][branch];
-  const metric = (title,unit,owner,i) => record({title,unit,owner,actual:values[i],target:scales[i]});
-  return {
-    kpis:[metric('Xe tiếp nhận','xe','Cố vấn dịch vụ',0),metric('Cân chỉnh thước lái','lượt','Tổ kỹ thuật',1),metric('Xe có phiếu kiểm tra an toàn','%','Quản lý chi nhánh',2),metric('Doanh thu tuần','triệu đ','Quản lý chi nhánh',3),metric('Khách hàng tiềm năng','khách','Sale & CSKH',4)],
-    goals:[record({title:'Chuẩn hóa quy trình kiểm tra an toàn',owner:'Quản lý chi nhánh',status:'Đúng tiến độ'}),record({title:'Tăng tỷ lệ khách đặt lịch trước',owner:'Sale & CSKH',status:'Cần xử lý'})],
-    good:[],news:[],
-    tasks:[record({title:'Rà soát phiếu kiểm tra an toàn cuối ca',owner:'Cố vấn dịch vụ',date:'',done:false}),record({title:'Chuẩn bị kịch bản gọi sau bán',owner:'Sale & CSKH',date:'',done:true}),record({title:'Kiểm tra lịch bảo dưỡng thiết bị cân lái',owner:'Tổ kỹ thuật',date:'',done:false})],
-    issues:[record({title:'Tỷ lệ lập phiếu kiểm tra an toàn theo ca',priority:'Cao',cause:'',discussion:'',solution:'',solved:false}),record({title:'Khách đặt lịch thường dồn vào giờ cao điểm',priority:'Vừa',cause:'',discussion:'',solution:'',solved:false})],
-    notes:'',rating:0, session:null, history:[],
-  };
-}
+/* Tracy chốt 30/11/2026: bỏ hẳn dữ liệu mẫu. Chi nhánh mở ra là trống —
+   chỉ số lấy bằng "Đọc số liệu live từ nguồn", việc lấy từ bảng CONG_VIEC. */
+function seed() { return blankMeetingData(); }
+/* Danh sách dòng mẫu của bản cũ, dùng để dọn máy đã lỡ lưu chúng. */
+const MAU_VAN_DE = ['Tỷ lệ lập phiếu kiểm tra an toàn theo ca','Khách đặt lịch thường dồn vào giờ cao điểm'];
+const MAU_VIEC = [['Rà soát phiếu kiểm tra an toàn cuối ca','Cố vấn dịch vụ'],['Chuẩn bị kịch bản gọi sau bán','Sale & CSKH'],['Kiểm tra lịch bảo dưỡng thiết bị cân lái','Tổ kỹ thuật']];
+const MAU_MUC_TIEU = [['Chuẩn hóa quy trình kiểm tra an toàn','Quản lý chi nhánh'],['Tăng tỷ lệ khách đặt lịch trước','Sale & CSKH']];
 let state;
 try { state = JSON.parse(localStorage.getItem(storeKey)); } catch {}
 if (!state || !Array.isArray(state.branches) || state.branches.length !== 3) state = {branch:0,branches:[0,1,2].map(seed)};
@@ -115,6 +109,18 @@ for (const kind of ['month','quarter','year']) {
   state.periods[kind] ??= {branches:branchNames.map(blankMeetingData),joint:blankMeetingData()};
 }
 if (![0,1,2,jointIndex].includes(state.branch)) state.branch = 0;
+/* Dọn dữ liệu mẫu còn sót trên máy đã cài bản cũ — chạy đúng một lần.
+   Chỉ xoá đúng dòng mẫu chưa ai động tới; việc thật, mục tiêu thật và chỉ số giữ nguyên. */
+if (!state.daDonMau) {
+  for (const kho of [state,...Object.values(state.periods)]) {
+    for (const d of [...(kho.branches||[]),kho.joint].filter(Boolean)) {
+      d.issues = d.issues.filter(x=>!(MAU_VAN_DE.includes(x.title)&&!x.solved&&!x.cause&&!x.discussion&&!x.solution));
+      d.tasks = d.tasks.filter(x=>!(MAU_VIEC.some(([t,n])=>x.title===t&&x.owner===n)&&!x.date&&!x.branch));
+      d.goals = d.goals.filter(x=>!MAU_MUC_TIEU.some(([t,n])=>x.title===t&&x.owner===n));
+    }
+  }
+  state.daDonMau = true;
+}
 branchSelect.selectedIndex = state.branch;
 const initialView = new URLSearchParams(location.search);
 let view = ['swot','annual','vision'].find(key=>initialView.get(key)==='1') ?? 'overview';
