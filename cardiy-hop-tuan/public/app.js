@@ -739,8 +739,13 @@ function finishMeeting() {
   if (index===-1) d.history.push(snapshot);
   else d.history[index] = snapshot;
   save();
+  /* Tracy chốt 30/11/2026: chốt biên bản là PHIẾU TỰ SINH — trang in theo mẫu
+     chuẩn 4DX mở ra ngay, ký xác nhận được, không phải bấm thêm nút nào. */
+  let phieu = false;
+  try { window.CARDIY_BIEN_BAN?.inRa?.(false); phieu = true; } catch (e) {}
   changeView('history');
-  message(window.persistCardiyCloudDraft?.() ? 'Đã chốt biên bản. Bấm Google Sheets để lưu bản chính.' : 'Đã lưu biên bản họp.');
+  message((window.persistCardiyCloudDraft?.() ? 'Đã chốt biên bản. Bấm Google Sheets để lưu bản chính.' : 'Đã lưu biên bản họp.')
+    + (phieu ? ' Phiếu in đã mở ở tab mới — bấm In để ký xác nhận.' : ''));
 }
 workspace.addEventListener('submit',event=>{
   if (event.target.id!=='close-form') return;

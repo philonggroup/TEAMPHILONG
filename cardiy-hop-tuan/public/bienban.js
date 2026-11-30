@@ -344,7 +344,9 @@
       '<div><p>Người lập biên bản</p><p class="ten">&nbsp;</p></div></div>' +
       '</body></html>';
   }
-  function inRa() {
+  /* tuIn = false: chỉ dựng phiếu, không tự bật hộp in — dùng cho lúc
+     chốt biên bản, để thư ký xem lại rồi mới in. */
+  function inRa(tuIn) {
     const html = trang();
     const w = window.open('', '_blank');
     if (w && w.document) {
@@ -352,7 +354,7 @@
       w.document.write(html);
       w.document.close();
       w.focus();
-      window.setTimeout(() => { try { w.print(); } catch (e) {} }, 500);
+      if (tuIn !== false) window.setTimeout(() => { try { w.print(); } catch (e) {} }, 500);
       return;
     }
     /* Trình duyệt chặn cửa sổ mới thì tải file về, mở ra in cũng được. */
