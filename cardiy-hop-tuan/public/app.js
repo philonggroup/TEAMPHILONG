@@ -347,6 +347,14 @@ function nutKetThuc() {
   if (!s || s.endedAt) return '';
   return '<button class="button ketthuc" data-action="end-meeting">'+icon('flag')+'Kết thúc cuộc họp</button>';
 }
+/* Tracy chốt 30/11/2026: đang họp dở vẫn phải mở được buổi mới sạch trơn.
+   Trước đó chỉ "Bắt đầu buổi mới" sau khi đã kết thúc mới xoá, nên vấn đề
+   và hành động của buổi cũ bị treo lại. */
+function nutBuoiMoi() {
+  const s = data().session;
+  if (!s || s.endedAt) return '';
+  return '<button class="button secondary" data-action="buoi-moi">' + icon('play') + 'Buổi mới · xoá sạch</button>';
+}
 function closingActions() {
   const meeting = data().session;
   const baseline = meeting?.taskBaseline;
@@ -439,7 +447,7 @@ function overview() {
     ['money','Doanh thu tuần',getMetric('Doanh thu tuần')],['car','Xe tiếp nhận',getMetric('Xe tiếp nhận')],['safety','Kiểm tra an toàn',getMetric('Xe có phiếu kiểm tra an toàn')],
   ].filter(([, ,kpi])=>kpi).map(([symbol,title,kpi])=>stat(symbol,title,showNumber(kpi.actual,kpi.unit),'Mục tiêu '+showNumber(kpi.target,kpi.unit))).join('') : '';
   const open = d.issues.filter(item=>!item.solved).length;
-  return '<section class="hero"><div><p class="eyebrow">PHÒNG ĐIỀU HÀNH · '+label(branchSelect.value)+'</p><h1>'+meetingTitle()+'</h1><div class="hero-meta"><span>'+icon('calendar')+periodDate(d.session?.date||today())+'</span><span>'+icon('clock')+meetingMinutes()+' phút</span>'+pill(active?'Đang diễn ra':d.session?.endedAt?'Đã kết thúc':'Sẵn sàng họp',active?'good':'neutral')+'</div></div><div class="hero-actions session-actions"><button class="button yellow" data-action="start">'+icon('play')+(active?'Tiếp tục họp':d.session?.endedAt?'Bắt đầu buổi mới':isJoint()?'Bắt đầu họp chung':'Bắt đầu cuộc họp')+'</button>'+nutKetThuc()+'</div></section>'+
+  return '<section class="hero"><div><p class="eyebrow">PHÒNG ĐIỀU HÀNH · '+label(branchSelect.value)+'</p><h1>'+meetingTitle()+'</h1><div class="hero-meta"><span>'+icon('calendar')+periodDate(d.session?.date||today())+'</span><span>'+icon('clock')+meetingMinutes()+' phút</span>'+pill(active?'Đang diễn ra':d.session?.endedAt?'Đã kết thúc':'Sẵn sàng họp',active?'good':'neutral')+'</div></div><div class="hero-actions session-actions"><button class="button yellow" data-action="start">'+icon('play')+(active?'Tiếp tục họp':d.session?.endedAt?'Bắt đầu buổi mới':isJoint()?'Bắt đầu họp chung':'Bắt đầu cuộc họp')+'</button>'+nutKetThuc()+nutBuoiMoi()+'</div></section>'+
     weeklyHandover()+'<div class="stats">'+(metrics||stat('chart','KPI đạt',d.kpis.filter(kpi=>kpi.actual>=kpi.target).length+' / '+d.kpis.length,'Chỉ số '+periodName()))+stat('issue','Vấn đề đang mở',open,'Cần xử lý qua IDS')+'</div>'+(isJoint()?'<div class="wide-panel">'+comparisonPanel()+'</div>':'')+'<div class="dashboard"><div class="column">'+(isJoint()?'':kpiPanel(true))+tasksPanel(true)+(isJoint()?branchSummary():'')+'</div></div>';
 }
 /* Tracy chốt 24/11/2026: màn Tổng quan LUÔN có nút chọn bàn họp —
@@ -478,7 +486,7 @@ function meeting() {
   const index = steps.indexOf(step);
   const control = active?'<button class="button secondary clock" data-action="timer"></button>':'<button class="button primary" data-action="start">'+icon('play')+(d.session?.endedAt?'Bắt đầu buổi mới':'Bắt đầu cuộc họp')+'</button>';
   const next = index<steps.length-1?'<button class="button primary" data-action="next">'+(active?'Hoàn tất bước và tiếp tục':'Xem bước tiếp theo')+'</button>':'';
-  return pageTitle(meetingTitle(),label(isJoint()?branchNames.map(name=>name.split(' · ')[1]).join(' · '):branchSelect.value)+' · '+periodDate(d.session?.date||today())+' · '+dateText(d.session?.date||today()),'<div class="session-actions">'+control+nutKetThuc()+'</div>')+
+  return pageTitle(meetingTitle(),label(isJoint()?branchNames.map(name=>name.split(' · ')[1]).join(' · '):branchSelect.value)+' · '+periodDate(d.session?.date||today())+' · '+dateText(d.session?.date||today()),'<div class="session-actions">'+control+nutKetThuc()+nutBuoiMoi()+'</div>')+
     '<div class="dashboard"><div><div class="column"><p>'+step.detail+'</p>'+contentFor(step.key)+'</div><div class="step-footer"><button class="button secondary" data-action="prev" '+(index===0?'disabled':'')+'>Mục trước</button>'+next+'</div></div></div>';
 }
 function visionPage() {
@@ -507,7 +515,7 @@ function render() {
   else if (view==='annual') page = annualPlanPage();
   else if (view==='swot') page = swotPage();
   else page = pageTitle(stepTitle(view),stepByKey(view).detail,
-    '<div class="session-actions"><button class="button secondary" data-view="excel">'+icon('excel')+'Nhập / Xuất Excel</button>'+nutKetThuc()+'</div>')+contentFor(view);
+    '<div class="session-actions"><button class="button secondary" data-view="excel">'+icon('excel')+'Nhập / Xuất Excel</button>'+nutKetThuc()+nutBuoiMoi()+'</div>')+contentFor(view);
   workspace.innerHTML = (['annual','swot'].includes(view)?'':periodNav()+weeklyPresetNav())+page;
   if (view==='vision') updateVisionTotals(workspace.querySelector('#vision-form'));
   if (view==='annual') updateAnnualTotals(workspace.querySelector('#annual-form'));
@@ -863,6 +871,41 @@ document.addEventListener('click',event=>{
         break;
       }
       finishMeeting();
+      break;
+    }
+    case 'buoi-moi': {
+      if (!session || session.endedAt) break;
+      const chuaLen = window.CARDIY_VIEC_LIVE?.demChuaLenApp?.() ?? 0;
+      const hoi = 'Mở buổi họp mới — xoá sạch nội dung đang có?\n\n'
+        + (chuaLen>0 ? 'Trước khi xoá sẽ đẩy '+chuaLen+' việc chưa có trên app lên PHI LONG GROUP.\n' : '')
+        + 'XOÁ SẠCH: tin tốt · phản hồi · vấn đề (IDS) · việc cần làm · biên bản · điểm họp.\n'
+        + 'GIỮ NGUYÊN: chỉ số, mục tiêu và biên bản cũ trong Lịch sử họp.\n\n'
+        + 'Buổi đang chạy sẽ KHÔNG được lưu biên bản — muốn lưu thì bấm Hủy rồi bấm Kết thúc cuộc họp trước.';
+      if (!window.confirm(hoi)) break;
+      const xoa = (giuViec) => {
+        d.good = [];
+        d.news = [];
+        d.issues = [];
+        d.notes = '';
+        d.rating = 0;
+        d.tasks = giuViec || [];
+        newSession('good');
+        save();
+        window.CARDIY_VIEC_LIVE?.doc?.();
+        changeView('meeting');
+      };
+      if (chuaLen>0 && window.CARDIY_VIEC_LIVE?.dayTatCa) {
+        window.CARDIY_VIEC_LIVE.dayTatCa().then(kq=>{
+          /* Việc đẩy hỏng thì giữ lại, không xoá mất trắng. */
+          xoa(d.tasks.filter(v => !v.daLenApp && v.nguon !== 'app'));
+          if (kq.hong.length) message('Đã đẩy '+kq.xong+'/'+kq.tong+' việc lên app, giữ lại '+kq.hong.length+' việc chưa đẩy được: '
+            + kq.hong.map(x=>x.ten+' ('+x.loi+')').join(' · '));
+          else message('Đã đẩy '+kq.xong+' việc lên app và mở buổi mới từ B1.');
+        });
+        break;
+      }
+      xoa([]);
+      message('Đã xoá nội dung cũ, mở buổi mới từ B1.');
       break;
     }
     case 'nominate-award': nominateAward(Number(key));break;
