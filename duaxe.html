@@ -273,7 +273,7 @@ if (!PL_AI) document.documentElement.classList.add('khoa');
 
 <div id="cong" role="dialog" aria-modal="true" aria-labelledby="cong-tieude">
   <form id="cong-form" autocomplete="off" onsubmit="return false">
-    <div class="cong-eyebrow">Phi Long Group · mini game tháng 11</div>
+    <div class="cong-eyebrow">Phi Long Group · mini game tháng 12</div>
     <h2 id="cong-tieude">Đường đua thành tích</h2>
     <p>Số liệu nội bộ. Nhập mật khẩu chi nhánh để mở đường đua.</p>
     <label for="cong-pass">Mật khẩu</label>
@@ -292,19 +292,19 @@ if (!PL_AI) document.documentElement.classList.add('khoa');
 
   <header class="top">
     <div>
-      <div class="eyebrow">PHI LONG GROUP · MINI GAME THÁNG 11 · <b>2 CÚP VÀNG XÉT LIVE</b></div>
+      <div class="eyebrow">PHI LONG GROUP · MINI GAME THÁNG 12 · <b>2 CÚP VÀNG XÉT LIVE</b></div>
       <h1>Tăng tốc về đích<br>bứt phá doanh số</h1>
       <p class="sub">Kilômét là doanh số. Cờ vẫy là các mức thưởng P3. Đồng hồ là ngày trong tháng.
          Đua theo hiệu suất từng người — không phân biệt chi nhánh.</p>
       <div class="chips">
-        <span class="chip">NGÀY <b class="num" id="c-ngay">—</b> / 30</span>
+        <span class="chip">NGÀY <b class="num" id="c-ngay">—</b> / 31</span>
         <span class="chip">CÒN <b class="num" id="c-con">—</b> NGÀY</span>
         <span class="chip vang">GIẢI <b class="num">2</b> CÚP × 200K · XÉT LIVE</span>
         <span class="chip" id="c-nguon">NGUỒN <b class="num">—</b></span>
       </div>
     </div>
     <div class="dialbox">
-      <svg class="dial" viewBox="0 0 190 122" role="img" aria-label="Đồng hồ ngày trong tháng 11">
+      <svg class="dial" viewBox="0 0 190 122" role="img" aria-label="Đồng hồ ngày trong tháng 12">
         <defs><linearGradient id="gd" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stop-color="#19e3ff"/><stop offset=".6" stop-color="#ffc62e"/><stop offset="1" stop-color="#ff4d6d"/>
         </linearGradient></defs>
@@ -313,8 +313,8 @@ if (!PL_AI) document.documentElement.classList.add('khoa');
         <g id="dial-ticks"></g>
         <line id="dial-kim" x1="95" y1="108" x2="95" y2="42" stroke="#eaf0ff" stroke-width="3" stroke-linecap="round"/>
         <circle cx="95" cy="108" r="7" fill="#eaf0ff"/>
-        <text x="95" y="90" text-anchor="middle" fill="#eaf0ff" font-family="Oswald,sans-serif" font-size="27" id="dial-so">11</text>
-        <text x="95" y="104" text-anchor="middle" fill="#8ea0c8" font-family="Oswald,sans-serif" font-size="10" letter-spacing="2">THÁNG 11</text>
+        <text x="95" y="90" text-anchor="middle" fill="#eaf0ff" font-family="Oswald,sans-serif" font-size="27" id="dial-so">—</text>
+        <text x="95" y="104" text-anchor="middle" fill="#8ea0c8" font-family="Oswald,sans-serif" font-size="10" letter-spacing="2">THÁNG 12</text>
       </svg>
       <div class="dial-cap" id="dial-cap">Quãng đường đã chạy</div>
     </div>
@@ -329,9 +329,9 @@ if (!PL_AI) document.documentElement.classList.add('khoa');
     <button data-loc="tuan" aria-pressed="false">Tuần này</button>
     <span style="color:var(--chu-mo)">· tự chọn:</span>
     <label for="loc-tu" style="color:var(--chu-mo)">từ ngày</label>
-    <input id="loc-tu" type="number" min="1" max="30" step="1" inputmode="numeric">
+    <input id="loc-tu" type="number" min="1" max="31" step="1" inputmode="numeric">
     <label for="loc-den" style="color:var(--chu-mo)">đến</label>
-    <input id="loc-den" type="number" min="1" max="30" step="1" inputmode="numeric">
+    <input id="loc-den" type="number" min="1" max="31" step="1" inputmode="numeric">
     <span class="mo" id="loc-mo"></span>
   </div>
 
@@ -394,7 +394,7 @@ if (!PL_AI) document.documentElement.classList.add('khoa');
            <b>xét theo đường đua TỔNG DOANH THU</b> của khối đó.
            Xét theo <b>hiện trạng live, bất kỳ thời điểm nào</b> — mở bảng ra là biết ai đang giữ cúp.</p>
         <p>Không chốt theo tuần, không cán đích sớm. Ai đang dẫn đầu thì đang cầm cúp;
-           <b>hết 30 ngày ai còn đứng đầu thì cúp về tay người đó</b>.</p>
+           <b>hết 31 ngày ai còn đứng đầu thì cúp về tay người đó</b>.</p>
         <div class="cup-ten">🏆 Đang giữ cúp</div>
         <div class="tram-list" id="cup-box"></div>
       </div>
@@ -458,6 +458,15 @@ if (!PL_AI) document.documentElement.classList.add('khoa');
 </div>
 
 <script>
+/* ═══════ THÁNG ĐANG CHẠY — SANG THÁNG MỚI CHỈ ĐỔI 3 SỐ NÀY ═══════
+   THANG = tháng · NAM = năm · SO_NGAY_THANG = số ngày của tháng đó.
+   Mọi nhãn, mọi cột ngày, mọi đồng hồ đều lấy theo đây. */
+var THANG = 12, NAM = 2026, SO_NGAY_THANG = 31;
+var TH2 = ('0' + THANG).slice(-2);
+/* Tab tháng vẫn còn sót vài cột ngày của tháng trước và tháng sau → chỉ nhận
+   đúng cột ngày của THANG/NAM, không cộng lẫn cột tháng khác. */
+var RE_COT_NGAY = new RegExp('^\\d{1,2}\\/' + TH2 + '\\/' + NAM + '$');
+
 /* ═══════ SỐ LIỆU GỐC (triệu đồng) ═══════ */
 var GOC = {
   ngayCo: {CN1:0, CN2:0, CN3:0},
@@ -476,11 +485,11 @@ var MOC_THUONG = { dt:[10,20,30] };
    để ĐỐI CHIẾU DANH SÁCH: ai có doanh thu trên app mà thiếu khối dòng trong tab KPI. */
 var NGUON = {
   CN1:{ id:'1b2wcIrwdzgt1Sd67BbUMQTiOe4PFj1ShoSSzqS4x8sc', gid:'2029309149',
-        appGid:'1172284502' },
+        appGid:'596497312' },
   CN2:{ id:'1O8f-5602r5YB23MFHsLN8QZt9BZQOnV3abm8k8Kgn0k', gid:'90141774',
-        appGid:'763819468' },
+        appGid:'1921425655' },
   CN3:{ id:'1B2eNY8T4iSf0E-UjGOmM30dcxqBOb6VZk1R4A4pXrVc', gid:'288637199',
-        appGid:'544566681' }
+        appGid:'224153784' }
 };
 var MAU_CHOT = {
   'PHAN XUÂN ĐỨC':'#2ea8ff', 'NGUYỄN XUÂN ĐỨC':'#2ea8ff',
@@ -535,7 +544,7 @@ function gomTab(csv, cn){
   rows.forEach(function (r0) {
     var r = r0.map(function (x) { return (x || '').replace(/\s+/g, ' ').trim(); });
     var ngay = [];
-    r.forEach(function (c, i) { if (/^\d{1,2}\/11\/\d{4}$/.test(c)) ngay.push(i); });
+    r.forEach(function (c, i) { if (RE_COT_NGAY.test(c)) ngay.push(i); });
     if (ngay.length >= 3) {                                        /* dòng tiêu đề ngày */
       cot = ngay; ngayLbl = ngay.map(function (i) { return r[i]; }); return;
     }
@@ -736,7 +745,7 @@ async function doiChieuApp(){
    Mỗi chi nhánh đọc ĐỘC LẬP: 1 chi nhánh lỗi mạng / nghẽn Google không còn
    kéo 2 chi nhánh kia về số cũ. Mỗi chi nhánh thử lần lượt 3 đường lấy CSV
    và được lưu riêng, nên lần đọc sau chỉ cần 1 đường thông là có số mới. */
-var LUU_TAB = 'philong-duaxe-tab-t11';
+var LUU_TAB = 'philong-duaxe-tab-t' + THANG;
 var TT_CN = { CN1:{}, CN2:{}, CN3:{} };
 
 function duongCsv(n){
@@ -817,7 +826,7 @@ function veTinhTrangCN(){
   var el = document.getElementById('tt-doc'); if (!el) return;
   var ph = THUTU_CN.map(function (cn) {
     var t = TT_CN[cn] || {}, dsn = ((D.haiNgay || {})[cn] || []), n = dsn[dsn.length - 1] || 0;
-    var ngay = n ? n + '/11' : '—';
+    var ngay = n ? n + '/' + TH2 : '—';
     if (t.ok === true)  return '<span style="color:var(--tot)">' + cn + ' ✓ ' + ngay + '</span>';
     if (t.ok === false) return '<span style="color:var(--xau)">' + cn + ' ✗ ' + ngay +
       ' · chưa đọc được file (' + (t.loi || 'lỗi') + ')' + (t.luc ? ' · số lưu ' + gioVN(t.luc) : '') + '</span>';
@@ -830,12 +839,12 @@ function veTinhTrangCN(){
   var ft = document.getElementById('ft-ngay');
   if (ft) ft.textContent = THUTU_CN.map(function (cn) {
     var dsn = ((D.haiNgay || {})[cn] || []); var n = dsn[dsn.length - 1] || 0;
-    return cn + ' (tới ' + (n ? n + '/11' : '—') + ')';
+    return cn + ' (tới ' + (n ? n + '/' + TH2 : '—') + ')';
   }).join(', ');
 }
 var TEN_CT = { lop:'Doanh thu lốp', bdsc:'KPI BD–SC', tong:'Tổng doanh thu',
                dvl:'DVL', dvnl:'DVNL', dt:'Tổng doanh thu', ld:'KPI lưu động CN2' };
-var SO_NGAY = 30, LUU = 'philong-duaxe-t11';
+var SO_NGAY = SO_NGAY_THANG, LUU = 'philong-duaxe-t' + THANG;
 
 /* ═══════ LỌC KHOẢNG NGÀY ═══════
    LOC = null → cả tháng (số gốc). Khác → cộng lại từ số của từng ngày. */
@@ -854,9 +863,9 @@ function congKhoang(r, f){
   return s;
 }
 function nhanLoc(){
-  if (caThang()) return 'Cả tháng 11 · 1 → ' + SO_NGAY;
-  return LOC.tu === LOC.den ? ('Chỉ ngày ' + LOC.tu + '/11')
-       : ('Từ ' + LOC.tu + '/11 đến ' + LOC.den + '/11 · ' + soNgayLoc() + ' ngày');
+  if (caThang()) return 'Cả tháng ' + THANG + ' · 1 → ' + SO_NGAY;
+  return LOC.tu === LOC.den ? ('Chỉ ngày ' + LOC.tu + '/' + TH2)
+       : ('Từ ' + LOC.tu + '/' + TH2 + ' đến ' + LOC.den + '/' + TH2 + ' · ' + soNgayLoc() + ' ngày');
 }
 
 /* ═══════ TRẠNG THÁI ═══════ */
@@ -868,8 +877,8 @@ var ct = { kd:'lop', kt:'dt' };
 function tr(v){ return (Math.round(v*10)/10).toLocaleString('vi-VN'); }
 function ngayHomNay(){
   var d = new Date();
-  if (d.getFullYear() === 2026 && d.getMonth() === 10) return d.getDate();
-  return (d.getTime() > new Date(2026, 10, 30, 23, 59).getTime()) ? 30 : 1;
+  if (d.getFullYear() === NAM && d.getMonth() === THANG - 1) return d.getDate();
+  return (d.getTime() > new Date(NAM, THANG - 1, SO_NGAY, 23, 59).getTime()) ? SO_NGAY : 1;
 }
 var NGAY = ngayHomNay();
 /* trang mở xuyên đêm vẫn phải sang ngày mới, không treo ở ngày lúc mở */
@@ -1533,7 +1542,7 @@ function veVinhDanh(){
   var pPkt = phu(kt, 'pkt'), pLuot = phu(kt, 'luot'), pLop = phu(kd, 'lop');
 
   el.innerHTML =
-    dong_('⚡ Bứt tốc ngày ' + (d ? d + '/11' : '—'),
+    dong_('⚡ Bứt tốc ngày ' + (d ? d + '/' + TH2 : '—'),
           bt ? bt.ngan + ' · ' + tr(cao) + 'tr' : '—') +
     dong_('🛞 Doanh thu lốp cao nhất',
           lop ? lop.ngan + ' · ' + tr(lop.lop) + 'tr' : '—') +
@@ -1645,7 +1654,7 @@ function dongHo(){
   document.getElementById('dial-so').textContent = den;
   var cap = document.getElementById('dial-cap');
   if (cap) {
-    cap.textContent = dangLoc ? ('⏪ Tua về ' + tu + ' → ' + den + '/11') : 'Quãng đường đã chạy';
+    cap.textContent = dangLoc ? ('⏪ Tua về ' + tu + ' → ' + den + '/' + TH2) : 'Quãng đường đã chạy';
     cap.style.color = dangLoc ? 'var(--vang)' : '';
   }
   var arc = document.getElementById('dial-arc'), L = arc.getTotalLength();
@@ -1673,7 +1682,7 @@ function traSoat(){
   var ds = [];
   var dn = THUTU_CN.map(function (cn) {
     var a = ((D.haiNgay || {})[cn] || []), n = a[a.length - 1] || 0;
-    return cn + (n ? ': tới ' + n + '/11' : ': chưa có số');
+    return cn + (n ? ': tới ' + n + '/' + TH2 : ': chưa có số');
   }).join(' · ');
   ds.push(['Lệch ngày giữa 3 file', 'Số mới nhất của từng chi nhánh — ' + dn +
     '. Chi nhánh nào nhập chậm thì xe tụt lại vì thiếu số, không phải vì chạy chậm.']);
@@ -1683,8 +1692,8 @@ function traSoat(){
         return r.ten + ' (' + r.cn + ')'; }).join(' · ') + (lech.length > 5 ? ' …' : '') +
       '. Chi tiết xem dấu ◑ trong bảng điện tử.'
     : 'Không có dòng nào lệch giữa cộng ngang các cột ngày và cột tổng của file.']);
-  ds.push(['Nguồn số tháng 11', 'Đường đua đọc tab “APP CNx KPI KỸ THUẬT VIÊN SALE -T11” của 3 file chi nhánh; thước đo và chỉ số dẫn dắt đọc tab “BÁO CÁO KPI NGÀY T11”. Chỉ cộng ngang các cột ngày 01→30/11 — không lấy cột tổng tuần / tổng tháng.']);
-  ds.push(['Mốc đã chốt', 'Bước nhảy bằng 100% mức 1: lốp 350/700/1.050tr · BD–SC 100/200/300tr · KTV 10/20/30tr. Không cán đích sớm — hết 30 ngày ai đi xa nhất thì thắng.']);
+  ds.push(['Nguồn số tháng ' + THANG, 'Đường đua đọc tab “APP CNx KPI KỸ THUẬT VIÊN SALE -T' + THANG + '” của 3 file chi nhánh; thước đo và chỉ số dẫn dắt đọc tab “BÁO CÁO KPI NGÀY T' + THANG + '”. Chỉ cộng ngang các cột ngày 01→' + SO_NGAY + '/' + TH2 + '/' + NAM + ' — không lấy cột tổng tuần / tổng tháng, và không lấy cột ngày sót của tháng khác.']);
+  ds.push(['Mốc đã chốt', 'Bước nhảy bằng 100% mức 1: lốp 350/700/1.050tr · BD–SC 100/200/300tr · KTV 10/20/30tr. Không cán đích sớm — hết ' + SO_NGAY + ' ngày ai đi xa nhất thì thắng.']);
   ds.push(['DVL + DVNL vs tổng doanh thu', 'Có ngày nhân sự chỉ nhập dòng Tổng doanh thu mà bỏ trống DVL/DVNL, nên cộng 2 dòng đó sẽ hụt so với tổng. Đường đua 3 lấy đúng dòng Tổng doanh thu của file, không tự cộng DVL+DVNL.']);
   var ta = (typeof TT_APP !== 'undefined') ? TT_APP : null;
   if (ta && ta.xong) {
@@ -2177,7 +2186,7 @@ setInterval(function(){ veNguon(); veTinhTrangCN(); if (capNhatNgay()) chay(); }
 </script>
 
 <!-- ════════ 🏁 THƯỚC ĐO CHI NHÁNH · KPI THÁNG ════════
-     Đồng hồ thứ 3, đặt ngay dưới ô cảnh báo. Số lấy thẳng từ tab BÁO CÁO KPI NGÀY T11
+     Đồng hồ thứ 3, đặt ngay dưới ô cảnh báo. Số lấy thẳng từ tab BÁO CÁO KPI NGÀY T12
      của từng chi nhánh (dòng DOANH THU MỤC TIÊU): KPI tháng · % đạt · thực đạt.
      Không ảnh hưởng thứ hạng đường đua.
      ══════════════════════════════════════════════════ -->
@@ -2199,7 +2208,7 @@ setInterval(function(){ veNguon(); veTinhTrangCN(); if (capNhatNgay()) chay(); }
 <script>
 (function(){
   var TD = {
-    SN: 30, PX: 871.7, PY: 165.9, MAX: 150, DATA: {},
+    SN: SO_NGAY, PX: 871.7, PY: 165.9, MAX: 150, DATA: {},
     NG: { CN1:{ id:'1b2wcIrwdzgt1Sd67BbUMQTiOe4PFj1ShoSSzqS4x8sc', gid:'489409049' },
           CN2:{ id:'1O8f-5602r5YB23MFHsLN8QZt9BZQOnV3abm8k8Kgn0k', gid:'1426227108' },
           CN3:{ id:'1B2eNY8T4iSf0E-UjGOmM30dcxqBOb6VZk1R4A4pXrVc', gid:'247752852' } }
@@ -2289,8 +2298,8 @@ setInterval(function(){ veNguon(); veTinhTrangCN(); if (capNhatNgay()) chay(); }
     if (!ngay) ngay = 1;
     var pct = dat / kpi * 100, nhip = ngay / TD.SN * 100, duphong = dat / ngay * TD.SN, conlai = kpi - dat;
     var nhan = cn ? ('THƯỚC ĐO ' + cn) : 'THƯỚC ĐO 3 CN';
-    var tip = 'KPI tháng 11: ' + tr(kpi) + 'tr · thực đạt ' + tr(dat) + 'tr = ' + pct.toFixed(1) +
-              '% · số liệu tới ngày ' + ngay + '/11 · tốc độ ' + tr(dat/ngay) + 'tr/ngày · dự phóng hết tháng ' +
+    var tip = 'KPI tháng ' + THANG + ': ' + tr(kpi) + 'tr · thực đạt ' + tr(dat) + 'tr = ' + pct.toFixed(1) +
+              '% · số liệu tới ngày ' + ngay + '/' + TH2 + ' · tốc độ ' + tr(dat/ngay) + 'tr/ngày · dự phóng hết tháng ' +
               tr(duphong) + 'tr = ' + Math.round(duphong/kpi*100) + '% KPI. Vạch trắng là đúng nhịp theo ngày (' +
               Math.round(nhip) + '%).';
     var box = document.getElementById('td-box');
@@ -2305,12 +2314,12 @@ setInterval(function(){ veNguon(); veTinhTrangCN(); if (capNhatNgay()) chay(); }
     if (box.getAttribute('data-ky') === ky) return;
     box.setAttribute('data-ky', ky);
     box.innerHTML =
-      '<h2>🏁 Thước đo chi nhánh <span style="color:var(--duong2)">· KPI tháng 11</span></h2>' +
-      '<div class="td-sub">Số lấy thẳng từ tab <b>BÁO CÁO KPI NGÀY T11</b> của từng chi nhánh (dòng DOANH THU MỤC TIÊU) — ' +
+      '<h2>🏁 Thước đo chi nhánh <span style="color:var(--duong2)">· KPI tháng ' + THANG + '</span></h2>' +
+      '<div class="td-sub">Số lấy thẳng từ tab <b>BÁO CÁO KPI NGÀY T' + THANG + '</b> của từng chi nhánh (dòng DOANH THU MỤC TIÊU) — ' +
       'không phải số của đường đua. Kim là <b>% đạt được luỹ kế</b>, vạch trắng là <b>đúng nhịp theo ngày</b>.' +
       (thieu.length ? ' <b style="color:var(--xau)">Chưa đọc được: ' + thieu.join(', ') + '.</b>' : '') + '</div>' +
       '<div class="td-dan"><div class="td-dh">' + svg + '</div><div class="td-ke">' +
-      '<div class="td-o"><span>KPI tháng 11</span><b>' + tr(kpi) + ' tr</b></div>' +
+      '<div class="td-o"><span>KPI tháng ' + THANG + '</span><b>' + tr(kpi) + ' tr</b></div>' +
       '<div class="td-o"><span>Thực đạt</span><b style="color:var(--tot)">' + tr(dat) + ' tr</b></div>' +
       '<div class="td-o"><span>Còn lại</span><b style="color:var(--canh)">' + tr(conlai) + ' tr</b></div>' +
       '<div class="td-o"><span>Dự phóng hết tháng</span><b style="color:' +
@@ -2327,8 +2336,8 @@ setInterval(function(){ veNguon(); veTinhTrangCN(); if (capNhatNgay()) chay(); }
 })();
 </script>
 
-<!-- ════════ ⛽ CHỈ SỐ DẪN DẮT CHI NHÁNH · BÁO CÁO KPI NGÀY T11 ════════
-     Đọc thẳng tab "BÁO CÁO KPI NGÀY T11" của 3 file (cột KPI THÁNG 11 · % ĐẠT THÁNG ·
+<!-- ════════ ⛽ CHỈ SỐ DẪN DẮT CHI NHÁNH · BÁO CÁO KPI NGÀY T12 ════════
+     Đọc thẳng tab "BÁO CÁO KPI NGÀY T12" của 3 file (cột KPI THÁNG 12 · % ĐẠT THÁNG ·
      THỰC ĐẠT THÁNG), đủ 15 dòng chia 4 nhóm đúng như trong tab.
      Nhóm IV. CHẤT LƯỢNG đi ngược chiều: thấp hơn ngưỡng là xanh, vượt ngưỡng là đỏ.
      Đây là CHỈ SỐ NGUYÊN NHÂN - chỉ hiển thị, không cộng điểm, không đổi thứ hạng.
@@ -2361,7 +2370,7 @@ setInterval(function(){ veNguon(); veTinhTrangCN(); if (capNhatNgay()) chay(); }
 @media(max-width:460px){.dd-row{grid-template-columns:1fr 100px}.dd-d{grid-column:1/-1}}
 </style>
 <script>
-/* CHỈ SỐ DẪN DẮT CHI NHÁNH — nguồn: tab BÁO CÁO KPI NGÀY T11 của từng chi nhánh */
+/* CHỈ SỐ DẪN DẮT CHI NHÁNH — nguồn: tab BÁO CÁO KPI NGÀY T12 của từng chi nhánh */
 (function(){
   /* 21/11/2026 — Tracy chốt: khối này ĐÃ CHUYỂN sang màn "Giải trình chi nhánh"
      của giaoban.html (3 nút PHI LONG 1/2/3), nên ẩn ở trang đường đua.
@@ -2405,7 +2414,7 @@ setInterval(function(){ veNguon(); veTinhTrangCN(); if (capNhatNgay()) chay(); }
   ];
   var CHI = [];
   NHOM.forEach(function (g) { g[1].forEach(function (x) { CHI.push(x); }); });
-  var NGAY_THANG = 30, DATA = {}, LUC = 0;
+  var NGAY_THANG = SO_NGAY, DATA = {}, LUC = 0;
   function so(v){
     v = (v || '').replace(/[^0-9,.\-]/g, '');
     if (!v) return null;
@@ -2524,9 +2533,9 @@ setInterval(function(){ veNguon(); veTinhTrangCN(); if (capNhatNgay()) chay(); }
     var w = hop(); if (!w) return;
     var cnLoc = (typeof CN_LOC !== 'undefined' && CN_LOC) ? CN_LOC : null;
     var ds = cnLoc ? [cnLoc] : ['CN1','CN2','CN3'];
-    var h = '<h2>⛽ Chỉ số dẫn dắt chi nhánh <span style="color:var(--duong2)">· tháng 11</span></h2>' +
-      '<div class="dd-sub">Đủ 15 dòng của tab <b>BÁO CÁO KPI NGÀY T11</b> từng chi nhánh ' +
-      '(cột KPI THÁNG 11 · % đạt tháng · thực đạt tháng). Đây là <b>chỉ số nguyên nhân</b> — ' +
+    var h = '<h2>⛽ Chỉ số dẫn dắt chi nhánh <span style="color:var(--duong2)">· tháng ' + THANG + '</span></h2>' +
+      '<div class="dd-sub">Đủ 15 dòng của tab <b>BÁO CÁO KPI NGÀY T' + THANG + '</b> từng chi nhánh ' +
+      '(cột KPI THÁNG ' + THANG + ' · % đạt tháng · thực đạt tháng). Đây là <b>chỉ số nguyên nhân</b> — ' +
       'nhiên liệu để xe chạy. <b>Không cộng điểm, không đổi thứ hạng đường đua.</b> ' +
       'Vạch trắng là nhịp đúng tới ngày đang xem; nhóm chất lượng đi ngược chiều, thấp hơn ngưỡng là xanh.</div>' +
       '<div class="dd-luoi">';
@@ -2536,7 +2545,7 @@ setInterval(function(){ veNguon(); veTinhTrangCN(); if (capNhatNgay()) chay(); }
       if (!d) { h += '<span class="dd-ngay">đang đọc…</span></div></div>'; return; }
       if (d.loi) { h += '<span class="dd-loi">✗ ' + d.loi + '</span></div></div>'; return; }
       var ngay = d.ngay || 0, nhip = ngay ? (ngay / NGAY_THANG * 100) : 0;
-      h += '<span class="dd-ngay">số liệu tới ngày <b>' + (ngay ? ngay + '/11' : '—') +
+      h += '<span class="dd-ngay">số liệu tới ngày <b>' + (ngay ? ngay + '/' + TH2 : '—') +
            '</b> · nhịp đúng <b>' + Math.round(nhip) + '%</b></span></div>';
       NHOM.forEach(function (g) {
         h += '<div class="dd-nhom">' + g[0] + '</div>';
@@ -2546,7 +2555,7 @@ setInterval(function(){ veNguon(); veTinhTrangCN(); if (capNhatNgay()) chay(); }
     });
     h += '</div><div class="dd-ghi">Thanh dài hơn vạch trắng là đang <b style="color:var(--tot)">vượt nhịp</b>; ' +
       'ngắn hơn vạch trắng là đang <b style="color:var(--xau)">nợ chỉ số</b>. Dòng nào chi nhánh chưa nhập vào tab ' +
-      'BÁO CÁO KPI NGÀY T11 thì hiện 0 — là do chưa nhập, không phải do không làm. ' +
+      'BÁO CÁO KPI NGÀY T' + THANG + ' thì hiện 0 — là do chưa nhập, không phải do không làm. ' +
       '<b>Tỷ lệ chuyển đổi</b> được tính thẳng từ hoàn tất ÷ vào xưởng, vì dòng này đang bị ẩn trong tab nên không đọc trực tiếp được.' +
       (LUC ? ' · đọc lúc ' + new Date(LUC).toLocaleTimeString('vi-VN', {hour:'2-digit',minute:'2-digit'}) : '') +
       '</div>';
