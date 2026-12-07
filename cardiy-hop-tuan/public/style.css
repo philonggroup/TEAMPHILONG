@@ -654,3 +654,16 @@ body.dang-khoa aside,body.dang-khoa main{filter:blur(6px);pointer-events:none;us
 .cay-nut small{color:var(--muted);font-size:.78rem;margin-right:auto}
 .cay ul ul .cay-nut{background:#f8fbff}
 @media(max-width:650px){.tl,.cay{padding-inline:12px}.tl-ten{flex-basis:140px}}
+
+/* ── Menu "Họp chung 3 chi nhánh" · 18 màn giao ban, 3 nhóm ───────── */
+.gb-ct-con{display:grid;gap:2px;padding:4px 0 2px}
+.gb-ct-con .gb-nav-label{margin:8px 10px 3px;font-size:.68rem;letter-spacing:.09em;color:#7f97bb}
+.gb-ct-con .gb-nav-label:first-child{margin-top:2px}
+.gb-ct-con .nav-sub{padding-left:14px}
+.gb-ct-con .nav-sub .nav-sub-ten{flex:1 1 100%;font-size:.8rem}
+.gb-group.nav-ct{display:block;margin-top:14px;padding-top:12px}
+@media(max-width:650px){
+  .gb-group.nav-ct{display:block;overflow:visible;margin-top:8px;padding-top:8px}
+  .gb-ct-con{max-height:46vh;overflow:auto}
+  .gb-ct-con .gb-nav-label{display:block}
+}

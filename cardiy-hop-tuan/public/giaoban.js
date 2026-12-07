@@ -186,8 +186,13 @@
   function dongBoChon() {
     var dang = maDangMo || MAN_DAU;
     document.querySelectorAll('[data-gb-select]').forEach(function (o) { o.value = dang; });
+    /* Mỗi dòng trong menu là một màn riêng, nên chỉ đánh dấu ĐÚNG dòng
+       đang mở. Bản cũ gộp chung một nút nên tô hết — nay tô hết là
+       nhìn như đang mở cả 18 màn. */
     document.querySelectorAll('[data-gb-open]').forEach(function (nut) {
-      if (maDangMo) nut.setAttribute('aria-current', 'page');
+      var ma = nut.dataset.gbMa;
+      var chon = ma ? (maDangMo === ma) : !!maDangMo;
+      if (chon) nut.setAttribute('aria-current', ma ? 'step' : 'page');
       else nut.removeAttribute('aria-current');
     });
     var truoc = document.querySelector('[data-gb-step="-1"]');
@@ -196,17 +201,43 @@
     if (sau) sau.disabled = THU_TU.indexOf(dang) >= THU_TU.length - 1;
   }
 
-  /* ---------- Thanh bên: Tracy chốt 07/12/2026 BỎ KHỎI MENU ----------
-     Bỏ hẳn mục "Giao ban 9 bước" khỏi thanh bên. Thanh bên nay chỉ còn
-     khung họp 7 bước chuẩn Simplamo, không để hai hệ họp cạnh nhau.
-     Lối vào giao ban vẫn còn ở thẻ "Giao ban tuần Phi Long" trên màn họp
-     (nút "Mở giao ban tuần"), nên không mất đường vào. Hàm vẫn giữ để
-     dọn nốt mục cũ còn sót trên máy đã mở bản trước. */
+  /* ---------- Thanh bên: Tracy chốt 07/12/2026 ----------
+     Bỏ mục gộp "Giao ban 9 bước"; thay bằng mục "Họp chung 3 chi nhánh"
+     xổ ra ĐÚNG 18 màn theo 3 nhóm như ảnh Tracy gửi: 9 bước giao ban ·
+     Các tab khác · Màn điện thoại nhân sự. Bấm dòng nào mở thẳng màn đó
+     ngay trong vùng làm việc — giữ đúng luật MỘT link duy nhất.
+     Chỉ hiện khi đang ở bàn "Họp chung 3 chi nhánh". */
+  var moMenu = false;
+
   function chenNav() {
     var nav = document.querySelector('#nav');
     if (!nav) return;
     var cu = nav.querySelector('.gb-group');
+    if (!dangHopChung()) { if (cu) cu.remove(); dongBoChon(); return; }
+    var dang = maDangMo || '';
+    var mo = moMenu || !!maDangMo;
+    var dau = HOP_CHUNG + '|' + dang + '|' + (mo ? 1 : 0);
+    if (cu && cu.dataset.gbSig === dau) return;
     if (cu) cu.remove();
+
+    var con = NHOM.map(function (nhom) {
+      return '<p class="gb-nav-label">' + thoat(nhom[0]) + '</p>' +
+        nhom[1].map(function (muc) {
+          return '<button type="button" class="nav-sub" data-gb-open data-gb-ma="' + muc[0] + '"' +
+            (dang === muc[0] ? ' aria-current="step"' : '') + '>' +
+            '<span class="nav-sub-ten">' + thoat(muc[1]) + '</span></button>';
+        }).join('');
+    }).join('');
+
+    var hop = document.createElement('div');
+    hop.className = 'gb-group nav-ct';
+    hop.dataset.gbSig = dau;
+    hop.innerHTML =
+      '<button type="button" class="nav-item nav-ct-mo" data-gb-menu aria-expanded="' + mo + '">' +
+      bieuTuong('team') + 'Họp chung 3 chi nhánh' +
+      '<span class="nav-ct-dau">' + (mo ? '▾' : '▸') + '</span></button>' +
+      (mo ? '<div class="nav-ct-con gb-ct-con">' + con + '</div>' : '');
+    nav.appendChild(hop);
     dongBoChon();
   }
 
@@ -227,7 +258,7 @@
     theoDoi('#nav');
     theoDoi('#content');
     var o = oChon();
-    if (o) o.addEventListener('change', function () { veApp(); dongBo(); });
+    if (o) o.addEventListener('change', function () { moMenu = false; veApp(); dongBo(); });
 
     document.addEventListener('change', function (e) {
       var chon = e.target.closest('[data-gb-select]');
@@ -241,9 +272,12 @@
     document.addEventListener('click', function (e) {
       var buoc = e.target.closest('[data-gb-step]');
       if (buoc) { e.preventDefault(); buocKe(buoc.dataset.gbStep); return; }
+      var batMenu = e.target.closest('[data-gb-menu]');
+      if (batMenu) { e.preventDefault(); moMenu = !moMenu; chenNav(); return; }
       var mo = e.target.closest('[data-gb-open]');
       if (mo) {
         e.preventDefault();
+        if (mo.dataset.gbMa) { moMan(mo.dataset.gbMa); chenNav(); return; }
         var chon = document.querySelector('[data-gb-card] [data-gb-select]');
         moMan((chon && chon.value) || maDangMo || MAN_DAU);
         return;
@@ -254,7 +288,8 @@
         return;
       }
       if (e.target.closest('[data-gb-back]')) { e.preventDefault(); veApp(); return; }
-      if (e.target.closest('[data-view],[data-action]')) veApp();
+      if (e.target.closest('[data-gb-open],[data-gb-menu]')) return;
+      if (e.target.closest('[data-view],[data-action]')) { veApp(); chenNav(); }
     });
 
     document.addEventListener('fullscreenchange', capNhatNutFull);
