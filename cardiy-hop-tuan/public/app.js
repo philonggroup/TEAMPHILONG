@@ -569,8 +569,14 @@ function bangMucTieu() {
 function timelineMucTieu() {
   const k = khoangQuy();
   const ds = data().goals;
-  const coNgay = ds.filter(x => x.start && x.due && ngayUTC(x.due) >= ngayUTC(x.start));
-  const thieu = ds.filter(x => !coNgay.includes(x));
+  const duNgay = ds.filter(x => x.start && x.due && ngayUTC(x.due) >= ngayUTC(x.start));
+  /* Mục tiêu có đủ ngày nhưng khoảng ngày nằm HẲN ngoài quý đang xem thì
+     không vẽ: trước khi vá, thanh vẫn vẽ rộng tối thiểu 2% và dính vào
+     mép trái, nhìn như mục tiêu đang chạy đầu quý — sai hẳn kế hoạch. */
+  const trongQuy = x => ngayUTC(x.due) >= k.dau && ngayUTC(x.start) <= k.cuoi;
+  const coNgay = duNgay.filter(trongQuy);
+  const ngoaiQuy = duNgay.filter(x => !trongQuy(x));
+  const thieu = ds.filter(x => !duNgay.includes(x));
   const thang = [0,1,2].map(i => {
     const d = new Date(k.dau); d.setUTCMonth(d.getUTCMonth()+i);
     const so = new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();
@@ -586,10 +592,13 @@ function timelineMucTieu() {
       '<div class="tl-rai"><span class="tl-thanh '+mau+'" style="left:'+trai.toFixed(2)+'%;width:'+rong.toFixed(2)+'%" '+
       'title="'+label(dateText(x.start)+' → '+dateText(x.due))+'">'+label(dateText(x.due))+'</span></div></div>';
   }).join('');
-  const canh = thieu.length
+  const canh = (thieu.length
     ? '<p class="vd-canh"><strong>'+thieu.length+' mục tiêu chưa có đủ Ngày bắt đầu và Hạn</strong> nên chưa lên được Timeline: '+
       label(thieu.map(x=>x.title).join(' · '))+'. Mở từng mục tiêu điền ngày là hiện ngay.</p>'
-    : '';
+    : '') + (ngoaiQuy.length
+    ? '<p class="vd-canh"><strong>'+ngoaiQuy.length+' mục tiêu nằm ngoài '+k.nhan+'</strong> nên không vẽ ở đây: '+
+      label(ngoaiQuy.map(x=>x.title+' ('+dateText(x.start)+' → '+dateText(x.due)+')').join(' · '))+'.</p>'
+    : '');
   return panel('Kế hoạch 90 ngày '+k.nhan+' · Timeline',
     'Từ '+dateText(new Date(k.dau).toISOString().slice(0,10))+' đến '+dateText(new Date(k.cuoi).toISOString().slice(0,10)),
     addButton('goals','Tạo Mục tiêu'),
@@ -601,18 +610,29 @@ function soDoCayMucTieu() {
   const con = ten => ds.filter(x => chaCuaMucTieu(x).toLowerCase() === ten.toLowerCase());
   const ten = new Set(ds.map(x=>gonTen(x.title).toLowerCase()));
   const goc = ds.filter(x => !chaCuaMucTieu(x) || !ten.has(chaCuaMucTieu(x).toLowerCase()));
+  const daVe = new Set();
   const nut = (x,sau=0) => {
     if (sau > 4) return '';
+    daVe.add(x.id);
     const mau = x.status==='Hoàn thành' ? 'good' : x.status==='Cần xử lý' ? 'warn' : 'neutral';
     return '<li><div class="cay-nut"><strong>'+label(x.title)+'</strong>'+
       '<small>'+label(x.owner||'Chưa có người phụ trách')+'</small>'+
       pill(label(x.status||'Đúng tiến độ'),mau)+editButton('goals',x.id)+'</div>'+
       (con(x.title).length ? '<ul>'+con(x.title).map(y=>nut(y,sau+1)).join('')+'</ul>' : '')+'</li>';
   };
+  const than = goc.length ? '<ul>'+goc.map(x=>nut(x)).join('')+'</ul>' : '';
+  /* Hai mục tiêu khai nhau làm cha (A thuộc B, B thuộc A) thì không cái nào
+     là gốc — trước khi vá là cả hai BIẾN MẤT khỏi sơ đồ. Vẽ xong rà lại,
+     cái nào chưa xuất hiện thì gom riêng và nói rõ lý do. */
+  const sot = ds.filter(x => !daVe.has(x.id));
+  const khoiSot = sot.length
+    ? '<ul class="cay-sot">'+sot.map(x=>nut(x,4)).join('')+'</ul>'+
+      '<p class="vd-canh"><strong>'+sot.length+' mục tiêu chưa nối được vào cây</strong> — thường do hai mục tiêu khai nhau làm cấp trên, hoặc lồng quá 5 cấp. Sửa ô "Thuộc mục tiêu cấp trên" là vào đúng nhánh.</p>'
+    : '';
   return panel('Kế hoạch 90 ngày '+khoangQuy().nhan+' · Sơ đồ cây',
     'Mục tiêu gốc → mục tiêu thành phần (khai ở ô "Thuộc mục tiêu cấp trên")',
     addButton('goals','Tạo Mục tiêu'),
-    '<div class="cay">'+(goc.length?'<ul>'+goc.map(x=>nut(x)).join('')+'</ul>':'<p class="empty">Chưa có mục tiêu nào.</p>')+'</div>');
+    '<div class="cay">'+(than||khoiSot?than+khoiSot:'<p class="empty">Chưa có mục tiêu nào.</p>')+'</div>');
 }
 /* Simplamo cho xem Danh sách hoặc Kanban ở bước Danh sách Hành động.
    Kanban ở đây là chế độ XEM theo trạng thái: thao tác trạng thái và
