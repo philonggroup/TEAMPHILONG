@@ -196,16 +196,17 @@
     if (sau) sau.disabled = THU_TU.indexOf(dang) >= THU_TU.length - 1;
   }
 
-  /* ---------- Thanh bên: GỌN còn 1 mục, không đổ 18 dòng ---------- */
+  /* ---------- Thanh bên: Tracy chốt 07/12/2026 BỎ KHỎI MENU ----------
+     Bỏ hẳn mục "Giao ban 9 bước" khỏi thanh bên. Thanh bên nay chỉ còn
+     khung họp 7 bước chuẩn Simplamo, không để hai hệ họp cạnh nhau.
+     Lối vào giao ban vẫn còn ở thẻ "Giao ban tuần Phi Long" trên màn họp
+     (nút "Mở giao ban tuần"), nên không mất đường vào. Hàm vẫn giữ để
+     dọn nốt mục cũ còn sót trên máy đã mở bản trước. */
   function chenNav() {
     var nav = document.querySelector('#nav');
-    if (!nav || !dangHopChung() || nav.querySelector('[data-gb-open]')) return;
-    var hop = document.createElement('div');
-    hop.className = 'gb-group';
-    hop.innerHTML = '<p class="gb-nav-label">Họp chung 3 chi nhánh</p>' +
-      '<button type="button" class="nav-item" data-gb-open>' +
-      bieuTuong('calendar') + 'Giao ban 9 bước</button>';
-    nav.appendChild(hop);
+    if (!nav) return;
+    var cu = nav.querySelector('.gb-group');
+    if (cu) cu.remove();
     dongBoChon();
   }
 
