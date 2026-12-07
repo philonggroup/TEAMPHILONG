@@ -595,3 +595,34 @@ body.dang-khoa aside,body.dang-khoa main{filter:blur(6px);pointer-events:none;us
 .tc-dong{display:flex;align-items:flex-start;gap:9px;font-size:.875rem;font-weight:650;cursor:pointer}
 .tc-dong input[type=checkbox]{width:19px;height:19px;accent-color:var(--blue);flex:none;margin-top:1px}
 @media(max-width:650px){.dg-bang{padding-inline:12px}.clock-tong{padding:7px 10px;font-size:.81rem}}
+
+/* ── Rail họp + Kanban hành động · chuẩn màn họp Simplamo ───────────── */
+.rail-hop{display:grid;gap:2px;margin:-4px 0 10px;padding-bottom:10px;border-bottom:1px solid #2b4261}
+.rail-tong{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:9px;background:#17427b}
+.rail-tong-nhan{font-size:.75rem;font-weight:800;letter-spacing:.08em;color:#9aafd0;text-transform:uppercase}
+.rail-tong strong{margin-left:auto;font-size:1.12rem;font-weight:850;color:#fce500;font-variant-numeric:tabular-nums}
+.rail-tong.qua-gio strong{color:#ffb4a8}
+.rail-chay{width:30px;height:30px;flex:none;display:grid;place-items:center;border:1px solid #3b5c8d;border-radius:50%;
+  background:#0c203f;color:#cfe0f8;font-size:.72rem;line-height:1;padding:0}
+.rail-chay:hover{background:#1d4d8c;color:#fff}
+.rail-nguoi{display:flex;align-items:center;gap:9px;padding:9px 11px;color:#dce8f8;font-size:.81rem}
+.rail-nguoi .avatar{width:26px;height:26px;font-size:.7rem}
+.rail-nguoi strong{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rail-vaitro{margin-left:auto;flex:none;border-radius:999px;background:#fce500;color:#122544;padding:2px 8px;font-size:.68rem;font-weight:850}
+.rail-congtac{display:flex;align-items:center;gap:9px;padding:8px 11px;color:#b6c6de;font-size:.81rem;font-weight:650;cursor:pointer}
+.rail-congtac input{margin-left:auto;width:17px;height:17px;accent-color:#fce500;cursor:pointer}
+.rail-roi{width:100%;text-align:left;padding:8px 11px;border:0;border-radius:9px;background:none;color:#9aafd0;font-size:.81rem;font-weight:650}
+.rail-roi:hover{background:#18365c;color:#fff}
+.nav-sub-gio i{font-style:normal;color:#fce500;font-weight:750;margin-left:6px}
+.kb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 19px 19px}
+.kb-cot{background:#f5f8fd;border:1px solid var(--line);border-radius:11px;padding:11px;min-width:0}
+.kb-cot h3{display:flex;align-items:center;gap:7px;font-size:.875rem;margin-bottom:9px}
+.kb-cot h3 span{margin-left:auto;background:#dce7f7;color:#2b4b77;border-radius:999px;padding:1px 8px;font-size:.72rem;font-weight:800}
+.kb-the{background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px;margin-bottom:8px}
+.kb-the strong{display:block;font-size:.875rem;overflow-wrap:anywhere}
+.kb-the small{display:block;color:var(--muted);font-size:.78rem;margin-top:3px}
+.kb-chan{display:flex;align-items:center;gap:6px;margin-top:8px}
+.kb-chan .icon-button{margin-left:auto}
+.kb .empty{padding:8px 0;font-size:.81rem}
+@media(max-width:940px){.kb{grid-template-columns:1fr}}
+@media(max-width:650px){.kb{padding-inline:12px}}

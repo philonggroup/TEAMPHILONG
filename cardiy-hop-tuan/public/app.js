@@ -148,6 +148,7 @@ state.joint ??= blankMeetingData();
 state.periods ??= {};
 if (!Object.hasOwn(periods,state.period)) state.period = 'week';
 if (!['standard','quick'].includes(state.weeklyPreset)) state.weeklyPreset = 'standard';
+state.goiYCachHop ??= false;
 for (const kind of ['month','quarter','year']) {
   state.periods[kind] ??= {branches:branchNames.map(blankMeetingData),joint:blankMeetingData()};
 }
@@ -227,11 +228,37 @@ function nav() {
   const ben = items.filter(item=>!TOP_KEYS.includes(item[0]));
   const thanhNgang = document.querySelector('#topnav');
   if (thanhNgang) thanhNgang.innerHTML = tren.map(item=>nut(item,'top-item')).join('');
-  document.querySelector('#nav').innerHTML = ben.map(item=>nut(item,'nav-item')).join('') + chuongTrinhMenu();
+  document.querySelector('#nav').innerHTML = railHop() + ben.map(item=>nut(item,'nav-item')).join('') + chuongTrinhMenu();
   document.querySelector('#crumb').textContent = isJoint() && ['overview','meeting'].includes(view) ? jointName : items.find(item => item[0] === view)?.[1] ?? (view==='annual'?'Kế hoạch năm':view==='swot'?'SWOT':stepByKey(view)?stepTitle(view):'Họp nhanh');
 }
 /* Chương trình họp trên thanh menu: nhấp vào mới hiện menu con các bước.
    Đang ở trong một bước thì tự xổ sẵn để biết mình đang ở đâu. */
+/* ════════════════════════════════════════════════════════════════════
+   RAIL HỌP — chép đúng cột trái màn họp L10 của Simplamo
+   Simplamo khi vào họp dựng cột trái riêng: "Tổng 111:52" kèm nút chạy
+   giờ, 7 bước mỗi dòng hai cột (đã dùng · định mức), rồi tới thư ký,
+   công tắc "Gợi ý cách họp" và nút "Rời Cuộc họp".
+   Chỉ hiện khi đang có buổi chạy — hết họp thì sidebar về như cũ.
+   ════════════════════════════════════════════════════════════════════ */
+function railHop() {
+  const phien = data().session;
+  if (!phien || phien.endedAt) return '';
+  const giay = giayTong(phien);
+  const qua = giay > meetingMinutes()*60;
+  const thuKy = (data().kyNhan || [])[0];
+  return '<div class="rail-hop">' +
+    '<div class="rail-tong'+(qua?' qua-gio':'')+'">' +
+      '<span class="rail-tong-nhan">Tổng</span>' +
+      '<strong data-gio-rail>'+mmss(giay)+'</strong>' +
+      '<button type="button" class="rail-chay clock" data-action="timer" aria-label="Chạy hoặc dừng giờ"></button>' +
+    '</div>' +
+    (thuKy ? '<div class="rail-nguoi"><span class="avatar">'+label(thuKy.ten.slice(0,1))+'</span>' +
+      '<strong>'+label(thuKy.ten)+'</strong><span class="rail-vaitro">Thư ký</span></div>' : '') +
+    '<label class="rail-congtac"><span>Gợi ý cách họp</span>' +
+      '<input type="checkbox" data-action="goi-y" '+(state.goiYCachHop?'checked':'')+'></label>' +
+    '<button type="button" class="rail-roi" data-action="roi-hop">Rời cuộc họp</button>' +
+    '</div>';
+}
 function chuongTrinhMenu() {
   const dangBuoc = steps.some(step=>step.key===view) || view==='meeting';
   const mo = moChuongTrinh || dangBuoc;
@@ -246,7 +273,7 @@ function chuongTrinhMenu() {
       '<span class="nav-sub-ten">'+label(step.title)+'</span>'+
       (xong?'<span class="nav-sub-xong">'+icon('check')+'</span>':'')+
       '<small class="nav-sub-gio"><b data-gio-buoc="'+step.key+'">'+mmss(giayBuoc(step.key,phien))+'</b>'+
-      duration(step.key)+'′</small></button>';
+      '<i>'+mmss(duration(step.key)*60)+'</i></small></button>';
   }).join('');
   return '<div class="nav-ct"><button type="button" class="nav-item nav-ct-mo" data-action="mo-chuong-trinh" '+
     'aria-expanded="'+mo+'">'+icon('calendar')+'Chương trình họp<span class="nav-ct-dau">'+(mo?'▾':'▸')+'</span></button>'+
@@ -335,6 +362,9 @@ function workflowButton(action,id,title) {
   return '<button type="button" class="button secondary" data-action="'+action+'" data-id="'+id+'">'+title+'</button>';
 }
 function facilitatorGuide(title,key,body,note) {
+  /* Công tắc "Gợi ý cách họp" của Simplamo — mặc định TẮT đúng như mẫu,
+     bật lại bằng công tắc ở cột trái khi đang họp. */
+  if (!state.goiYCachHop) return '';
   return '<section class="panel facilitator" aria-labelledby="facilitator-title">'+
     '<div class="panel-head"><div><h2 id="facilitator-title">'+title+'</h2><p>Gợi ý điều hành cuộc họp</p></div><span class="facilitator-time">'+duration(key)+' phút</span></div>'+
     '<div class="facilitator-body">'+body+(note?'<p class="facilitator-note"><strong>Lưu ý</strong> · '+note+'</p>':'')+'</div></section>';
@@ -499,12 +529,36 @@ function oTuyChonHop() {
    xử lý ngay trong buổi, dài hạn là việc để dành cho họp quý. Không tách
    thì danh sách dài hạn chen vào, 60 phút IDS bị loãng. */
 const KY_HAN_VAN_DE = ['Ngắn hạn','Dài hạn'];
+/* Simplamo cho xem Danh sách hoặc Kanban ở bước Danh sách Hành động.
+   Kanban ở đây là chế độ XEM theo trạng thái: thao tác trạng thái và
+   ghi lên app PHI LONG GROUP vẫn làm ở chế độ Danh sách. */
+let xemHanhDong = 'Danh sách';
+function kanbanHanhDong() {
+  const cot = TRANG_THAI_VIEC.map(tt => {
+    const viec = data().tasks.filter(v => taskStatus(v) === tt);
+    const the = viec.map(v =>
+      '<article class="kb-the"><strong>'+label(v.title)+'</strong>' +
+      '<small>'+label([v.branch,v.owner].filter(Boolean).join(' · '))+'</small>' +
+      '<div class="kb-chan">'+(v.date?pill(dateText(v.date),taskLate(v)?'miss':'neutral'):'')+
+      editButton('tasks',v.id)+'</div></article>').join('');
+    return '<section class="kb-cot"><h3>'+tt+'<span>'+viec.length+'</span></h3>' +
+      (the || '<p class="empty">Trống</p>')+'</section>';
+  }).join('');
+  return panel('Danh sách Hành động · Kanban','Theo trạng thái · '+label(branchSelect.value),
+    addButton('tasks','Tạo Hành động'),'<div class="kb">'+cot+'</div>');
+}
 let tabVanDe = 'Ngắn hạn';
 const kyHanVanDe = item => KY_HAN_VAN_DE.includes(item.han) ? item.han : 'Ngắn hạn';
 function contentFor(key) {
   switch(key) {
     case 'kpis': return kpiGuide()+(isJoint()?comparisonPanel(true):kpiPanel(false));
-    case 'tasks': return actionsGuide()+tasksPanel(false);
+    case 'tasks': {
+      const tab = ['Danh sách','Kanban'].map(x=>'<button type="button" class="vd-tab'+
+        (xemHanhDong===x?' vd-tab-chon':'')+'" data-action="xem-hanh-dong" data-key="'+x+'" aria-pressed="'+
+        (xemHanhDong===x)+'">'+x+'</button>').join('');
+      return actionsGuide()+'<div class="vd-tabs" role="group" aria-label="Cách xem hành động">'+tab+'</div>'+
+        (xemHanhDong==='Kanban' ? kanbanHanhDong() : tasksPanel(false));
+    }
     case 'goals':
       return goalsGuide()+rowsPanel(key,period().goal,'Rà soát tiến độ từng cam kết','Thêm mục tiêu',item=>
         '<div class="row"><div class="row-text"><strong>'+label(item.title)+'</strong><small>'+label(item.owner)+'</small>'+
@@ -695,12 +749,16 @@ function setStep(key) {
 }
 function updateTimer() {
   const session = data().session;
-  const clock = workspace.querySelector('.clock');
-  if (clock && session) {
+  if (session) {
     const limit = duration(session.step)*60;
     const remaining = Math.max(0,limit-giayDangChay(session));
-    clock.textContent = mmss(remaining)+' · '+
+    const chu = mmss(remaining)+' · '+
       (remaining===0?'Hết giờ · Đặt lại':session.tick?'Tạm dừng':'Chạy giờ');
+    const o = workspace.querySelector('.clock');
+    if (o) o.textContent = chu;
+    /* Nút chạy giờ ở cột trái chỉ là ▶ / ⏸, không kèm chữ. */
+    const r = document.querySelector('.rail-chay');
+    if (r) { r.textContent = session.tick ? '❚❚' : '▶'; r.title = chu; }
   }
   /* Số giờ trên chương trình họp và ô Tổng — chuẩn Simplamo. */
   for (const o of document.querySelectorAll('[data-gio-buoc]')) {
@@ -708,6 +766,12 @@ function updateTimer() {
     const giay = giayBuoc(key,session);
     o.textContent = mmss(giay);
     o.classList.toggle('qua-gio', giay > duration(key)*60);
+  }
+  const rail = document.querySelector('[data-gio-rail]');
+  if (rail) {
+    const giay = giayTong(session);
+    rail.textContent = mmss(giay);
+    rail.closest('.rail-tong')?.classList.toggle('qua-gio', giay > meetingMinutes()*60);
   }
   const tong = document.querySelector('[data-gio-tong]');
   if (tong) {
@@ -936,6 +1000,14 @@ workspace.addEventListener('input',event=>{
     save();
   }
 });
+/* Công tắc "Gợi ý cách họp" nằm ở cột trái (ngoài #workspace) nên phải
+   bắt ở cấp document, không thì bấm không ăn. */
+document.addEventListener('change',event=>{
+  if (event.target.dataset.action!=='goi-y') return;
+  state.goiYCachHop = event.target.checked;
+  save();
+  render();
+});
 workspace.addEventListener('change',event=>{
   const {action,id:taskId} = event.target.dataset;
   /* B7 · Đánh giá chất lượng cuộc họp — chuẩn Simplamo */
@@ -1036,6 +1108,19 @@ document.addEventListener('click',event=>{
         window.CARDIY_VIEC_LIVE?.doc?.();
       }
       changeView('meeting');
+      break;
+    case 'roi-hop': {
+      /* Rời cuộc họp như Simplamo: dừng giờ, giữ nguyên buổi đang chạy
+         để quay lại họp tiếp — khác hẳn Kết thúc (chốt biên bản). */
+      if (session && !session.endedAt && session.tick) chotGioBuoc(session);
+      save();
+      changeView('overview');
+      message('Đã rời cuộc họp. Buổi họp vẫn đang mở — bấm Tiếp tục họp để vào lại.');
+      break;
+    }
+    case 'xem-hanh-dong':
+      xemHanhDong = key;
+      render();
       break;
     case 'tab-van-de':
       tabVanDe = key;

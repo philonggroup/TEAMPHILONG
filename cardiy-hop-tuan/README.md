@@ -28,6 +28,13 @@ chỉ co giãn tổng thời gian: 45 · 60 · 90 phút.
 Đồng hồ: ô **Tổng** trên đầu màn họp và giờ đã dùng của **từng bước** ngay trên Chương trình họp,
 vượt định mức thì đỏ. Thời lượng thực tế được ghi vào biên bản.
 
+**Cột trái khi đang họp** (chép cột trái màn họp Simplamo): `Tổng mm:ss` kèm nút chạy / dừng giờ ·
+mỗi bước hai cột `đã dùng` · `định mức` · thư ký · công tắc **Gợi ý cách họp** (mặc định TẮT đúng
+như mẫu) · **Rời cuộc họp** (dừng giờ, giữ buổi đang mở — khác Kết thúc là chốt biên bản).
+
+Bước 5 xem theo **Danh sách** hoặc **Kanban** (3 cột trạng thái). Thao tác trạng thái và ghi lên
+app PHI LONG GROUP làm ở chế độ Danh sách.
+
 ## Cấu trúc
 
 | Thư mục / file | Nội dung |
