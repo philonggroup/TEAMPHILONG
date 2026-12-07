@@ -1,22 +1,36 @@
 'use strict';
 
+/* ════════════════════════════════════════════════════════════════════
+   KHUNG HỌP CHUẨN — Tracy chốt 07/12/2026
+   Chép đúng 100% màn "Họp Tuần" (L10) trên workspace Simplamo của Tracy:
+   1 Tin tốt 5' · 2 Chỉ số 5' · 3 Rà soát Mục tiêu 5' ·
+   4 Phản hồi từ khách hàng/nhân viên 5' · 5 Danh sách Hành động 5' ·
+   6 Vấn đề cần giải quyết 60' · 7 Kết luận 5'  = 90 phút.
+
+   Khác bản cũ: HÀNH ĐỘNG đứng TRƯỚC VẤN ĐỀ. Bước 5 là RÀ SOÁT việc đã
+   giao kỳ trước; hành động MỚI sinh ra ở bước 7 · Kết luận sau khi IDS
+   xong — đúng luồng "vấn đề → chốt hành động" Tracy chốt 24/11/2026,
+   chỉ đổi chỗ chốt từ giữa họp sang cuối họp cho khớp Simplamo.
+   ════════════════════════════════════════════════════════════════════ */
 const steps = [
-  {key:'good',title:'Tin tốt',icon:'spark',detail:'Chia sẻ điểm tích cực của đội ngũ trong kỳ.'},
-  {key:'kpis',title:'Chỉ số tuần',icon:'chart',detail:'Đối chiếu kết quả thực tế với chỉ tiêu của chi nhánh.'},
-  {key:'goals',title:'Mục tiêu 90 ngày',icon:'target',detail:'Cập nhật tiến độ và ghi nhận các mục tiêu đang chậm.'},
-  {key:'news',title:'Phản hồi',icon:'news',detail:'Ghi nhận phản hồi từ khách hàng, đối tác và đội ngũ.'},
-  {key:'issues',title:'Vấn đề cần giải quyết',icon:'issue',detail:'Xác định nguyên nhân, thảo luận và chốt hành động (IDS).'},
-  {key:'tasks',title:'Danh sách hành động',icon:'tasks',detail:'Rà soát cam kết, người phụ trách và chi nhánh kèm hạn hoàn thành.'},
-  {key:'close',title:'Kết luận',icon:'flag',detail:'Chốt biên bản và chấm điểm buổi họp.'},
+  {key:'good',title:'Tin tốt',icon:'spark',detail:'Chia sẻ tin tốt cá nhân và tin tốt công việc trong 7 ngày qua.'},
+  {key:'kpis',title:'Chỉ số',icon:'chart',detail:'Đối chiếu kết quả thực tế với chỉ tiêu của chi nhánh.'},
+  {key:'goals',title:'Rà soát Mục tiêu',icon:'target',detail:'Cập nhật tiến độ cột mốc và ghi nhận mục tiêu đang chậm.'},
+  {key:'news',title:'Phản hồi từ khách hàng/nhân viên',icon:'news',detail:'Cập nhật phản hồi tích cực hoặc chưa tích cực từ bên ngoài (khách hàng, đối tác) và nội bộ (đội ngũ).'},
+  {key:'tasks',title:'Danh sách Hành động',icon:'tasks',detail:'Công việc ngắn hạn giao cho từng cá nhân, bảo đảm hoàn thành trong một tuần.'},
+  {key:'issues',title:'Vấn đề cần giải quyết',icon:'issue',detail:'Vấn đề và trở ngại cần thảo luận, giải quyết để cải thiện hoạt động kinh doanh (IDS).'},
+  {key:'close',title:'Kết luận',icon:'flag',detail:'Tạo hành động, chốt thông điệp truyền thông và đánh giá chất lượng cuộc họp.'},
 ];
 
+/* Mỗi kỳ giữ đúng TRỌNG SỐ của Simplamo (phần Vấn đề chiếm ~2/3 thời lượng),
+   chỉ co giãn tổng thời gian theo kỳ. Thứ tự cột khớp mảng steps ở trên. */
 const periods = {
-  week:{label:'Tuần',goal:'Mục tiêu 90 ngày',minutes:[2,4,3,2,12,4,3]},
-  month:{label:'Tháng',goal:'Mục tiêu tháng',minutes:[3,7,5,3,17,5,5]},
-  quarter:{label:'Quý',goal:'Mục tiêu quý',minutes:[4,10,8,4,22,6,6]},
-  year:{label:'Năm',goal:'Mục tiêu năm',minutes:[5,15,15,5,30,10,10]},
+  week:{label:'Tuần',goal:'Mục tiêu 90 ngày',minutes:[2,4,3,2,4,12,3]},
+  month:{label:'Tháng',goal:'Mục tiêu tháng',minutes:[3,7,5,3,5,17,5]},
+  quarter:{label:'Quý',goal:'Mục tiêu quý',minutes:[4,10,8,4,6,22,6]},
+  year:{label:'Năm',goal:'Mục tiêu năm',minutes:[5,15,15,5,10,30,10]},
 };
-const l10Minutes = [5,5,5,5,60,5,5];
+const l10Minutes = [5,5,5,5,5,60,5];
 const storeKey = 'cardiy-l10-v1';
 const branchSelect = document.querySelector('#branch');
 const branchNames = Array.from(branchSelect.options).slice(0,-1).map(option=>option.value);
@@ -64,6 +78,35 @@ function agendaMinutes() {
   return state.period==='week' && weeklyPreset()==='standard' ? l10Minutes : period().minutes;
 }
 const duration = key => agendaMinutes()[steps.findIndex(step=>step.key===key)];
+/* ── ĐỒNG HỒ TỪNG BƯỚC + TỔNG — chuẩn Simplamo ─────────────────────
+   Simplamo bày "Tổng 61:37" và từng bước "01:02 / 05:00" ngay trên
+   chương trình họp, nên nhìn là biết bước nào đang ăn mất giờ của
+   bước nào. App cũ chỉ có một đồng hồ đếm ngược của bước đang chạy,
+   rời bước là mất số. daDung giữ lại số giây đã dùng của từng bước. */
+function giayDangChay(session) {
+  if (!session) return 0;
+  return (session.elapsed || 0) + (session.tick ? Math.floor((Date.now()-session.tick)/1000) : 0);
+}
+function giayBuoc(key, session=data().session) {
+  if (!session) return 0;
+  const da = (session.daDung && session.daDung[key]) || 0;
+  return da + (session.step===key && !session.endedAt ? giayDangChay(session) : 0);
+}
+function giayTong(session=data().session) {
+  return session ? steps.reduce((tong,step)=>tong+giayBuoc(step.key,session),0) : 0;
+}
+/* Chuyển số giây đang chạy của bước hiện tại vào sổ daDung rồi dọn đồng hồ.
+   Gọi mỗi khi đổi bước, đặt lại đồng hồ hoặc kết thúc họp — thiếu chỗ nào
+   là số giờ của bước đó biến mất khỏi biên bản. */
+function chotGioBuoc(session) {
+  if (!session || session.endedAt) return;
+  session.daDung ??= {};
+  const giay = giayDangChay(session);
+  if (giay > 0) session.daDung[session.step] = (session.daDung[session.step] || 0) + giay;
+  session.elapsed = 0;
+  session.tick = null;
+}
+const mmss = giay => String(Math.floor(giay/60)).padStart(2,'0')+':'+String(Math.floor(giay)%60).padStart(2,'0');
 const meetingMinutes = () => agendaMinutes().reduce((total,minutes)=>total+minutes,0);
 const kpiTitle = () => 'Chỉ số '+periodName();
 function stepTitle(key, kind=state.period) {
@@ -200,9 +243,10 @@ function chuongTrinhMenu() {
     const chon = view===step.key || (view==='meeting' && dangChay===step.key);
     return '<button type="button" class="nav-sub" data-action="step" data-key="'+step.key+'"'+
       (chon?' aria-current="step"':'')+'><span class="nav-sub-ma">B'+(i+1)+'</span>'+
-      '<span class="nav-sub-ten">'+label(stepTitle(step.key))+'</span>'+
+      '<span class="nav-sub-ten">'+label(step.title)+'</span>'+
       (xong?'<span class="nav-sub-xong">'+icon('check')+'</span>':'')+
-      '<small>'+duration(step.key)+'′</small></button>';
+      '<small class="nav-sub-gio"><b data-gio-buoc="'+step.key+'">'+mmss(giayBuoc(step.key,phien))+'</b>'+
+      duration(step.key)+'′</small></button>';
   }).join('');
   return '<div class="nav-ct"><button type="button" class="nav-item nav-ct-mo" data-action="mo-chuong-trinh" '+
     'aria-expanded="'+mo+'">'+icon('calendar')+'Chương trình họp<span class="nav-ct-dau">'+(mo?'▾':'▸')+'</span></button>'+
@@ -315,30 +359,34 @@ function goalsGuide() {
     'Báo cáo tiến độ ngắn gọn. Thảo luận sâu ở bước IDS.');
 }
 function feedbackGuide() {
-  return facilitatorGuide('B4 · Phản hồi','news',
+  return facilitatorGuide('B4 · Phản hồi từ khách hàng/nhân viên','news',
     '<h3>Người điều phối</h3><p>Mời từng thành viên chia sẻ phản hồi tích cực hoặc tiêu cực từ khách hàng hay nội bộ. Cân nhắc đưa phản hồi tiêu cực cần xử lý vào Danh sách vấn đề.</p>'+
     '<h3>Thành viên</h3><p>Chia sẻ phản hồi nhận được từ khách hàng hoặc đội ngũ.</p>',
     'Tập trung chia sẻ phản hồi. Chuyển phần thảo luận sang IDS.');
 }
 function actionsGuide() {
-  return facilitatorGuide('B6 · Danh sách hành động','tasks',
+  return facilitatorGuide('B5 · Danh sách Hành động','tasks',
     '<h3>Người điều phối</h3><p>Mời từng thành viên báo cáo trạng thái công việc được giao từ buổi họp trước.</p>'+
-    '<h3>Thành viên</h3><ul><li>Báo cáo việc đã hoàn thành hoặc còn mở.</li><li>Bấm trạng thái ngay trên dòng việc · ghi thẳng về app.</li><li>Việc chưa xong tự chuyển sang tuần này · người nhận chốt hạn mới ngay ở ô ngày.</li><li>Chưa xong ngay tuần 1 thì bấm <strong>→ HỖ TRỢ</strong> để đưa sang B5 · Vấn đề, không để trôi sang tuần 2. Mỗi chi nhánh tối đa 3 việc.</li></ul>',"Không giải thích ở bước này. Dòng vàng 'Chưa có trên app' là việc vừa chốt ở B5 · bấm một trạng thái để đưa sang app PHI LONG GROUP.");
+    '<h3>Thành viên</h3><ul><li>Báo cáo việc đã hoàn thành hoặc còn mở.</li><li>Bấm trạng thái ngay trên dòng việc · ghi thẳng về app.</li><li>Việc chưa xong tự chuyển sang tuần này · người nhận chốt hạn mới ngay ở ô ngày.</li><li>Chưa xong ngay tuần 1 thì bấm <strong>→ HỖ TRỢ</strong> để đưa sang B6 · Vấn đề, không để trôi sang tuần 2. Mỗi chi nhánh tối đa 3 việc.</li></ul>',"Bước này chỉ RÀ SOÁT việc đã giao kỳ trước, không giải thích dài. Hành động MỚI chốt ở B7 · Kết luận. Dòng vàng 'Chưa có trên app' · bấm một trạng thái để đưa sang app PHI LONG GROUP.");
 }
 function issuesGuide() {
-  return facilitatorGuide('B5 · Vấn đề cần giải quyết','issues',
+  return facilitatorGuide('B6 · Vấn đề cần giải quyết','issues',
     '<h3>Người điều phối</h3><p>Hỏi đội ngũ có vấn đề nào cần bổ sung. Xếp thứ tự ưu tiên và chọn ba vấn đề cấp thiết nhất.</p>'+
     '<h3>Thành viên</h3><p>Bổ sung vấn đề nếu có. Xử lý từng vấn đề theo IDS:</p>'+
     '<ol><li><strong>Identify</strong> · Xác định nguyên nhân cốt lõi.</li><li><strong>Discuss</strong> · Thảo luận phương án xử lý.</li><li><strong>Solve</strong> · Chốt phương án, đổi trạng thái vấn đề sang <strong>Hành động đã chốt</strong>.</li></ol>'+
-    '<h3>Luồng dữ liệu</h3><ol><li>Vấn đề chuyển <strong>Hành động đã chốt</strong> · việc tự rơi sang <strong>B6 · Danh sách hành động</strong>.</li>'+
-    '<li>Ở B6 bấm trạng thái (Chờ thực hiện · Đang làm · Hoàn thành) · khai người phụ trách, Way, chỉ số dẫn dắt, hạn.</li>'+
+    '<h3>Luồng dữ liệu</h3><ol><li>Vấn đề chuyển <strong>Hành động đã chốt</strong> · việc rơi sang <strong>B7 · Kết luận</strong> để cả nhóm xác nhận.</li>'+
+    '<li>Ở B7 bấm trạng thái (Chờ thực hiện · Đang làm · Hoàn thành) · khai người phụ trách, Way, chỉ số dẫn dắt, hạn.</li>'+
     '<li>Việc ghi thẳng vào bảng CONG_VIEC của app PHI LONG GROUP · cả team thấy ngay trên điện thoại.</li></ol>',
     'Thực hiện IDS đúng trình tự. Hết giờ thì giữ vấn đề còn mở cho buổi sau. Còn giờ thì xếp lại thứ tự ưu tiên để xử lý tiếp.');
 }
 function conclusionGuide() {
   return facilitatorGuide('B7 · Kết luận','close',
-    '<h3>Người điều phối</h3><ul><li>Tóm tắt các hành động mới và rà lại với từng người phụ trách.</li><li>Chốt thông điệp cần truyền đạt cho đội ngũ.</li></ul>'+
-    '<h3>Thành viên</h3><ul><li>Xác nhận đã nắm rõ công việc được giao.</li><li>Chấm điểm cuộc họp.</li></ul>','');
+    '<h3>Người điều phối</h3><ul><li><strong>Tạo Hành động</strong> · chốt việc ngắn hạn sinh ra từ B6, rà lại với từng người phụ trách.</li>'+
+    '<li>Chốt <strong>Thông điệp truyền thông</strong> · bài học của kỳ này để truyền cho đội ngũ.</li>'+
+    '<li>Mời từng người chấm điểm chất lượng cuộc họp.</li></ul>'+
+    '<h3>Thành viên</h3><ul><li>Xác nhận đã nắm rõ công việc được giao (ai · làm gì · hạn · đo bằng gì).</li>'+
+    '<li>Chấm điểm cuộc họp từ 1 đến 10 · ai vắng thì tích ô Vắng.</li></ul>',
+    'Đủ 4 yếu tố mới chốt được việc. Điểm trung bình dưới 8 thì hỏi ngay cần sửa gì cho buổi sau.');
 }
 /* Tracy chốt 30/11/2026: có nút KẾT THÚC CUỘC HỌP ở mọi bước — bấm là chốt
    biên bản và lưu thẳng vào Lịch sử họp, không phải lần tới bước B7. */
@@ -370,9 +418,89 @@ function closingActions() {
     return '<div class="row"><div class="row-text"><strong>'+label(task.title)+'</strong><small>'+
       label([task.branch,task.owner,dateText(task.date)].filter(Boolean).join(' · '))+'</small></div>'+confirmation+'</div>';
   }).join('');
-  return panel(baseline?'Hành động mới cần xác nhận':'Hành động cần rà soát','','',
-    '<div class="list">'+(rows||'<p class="empty">Chưa có hành động cần xác nhận.</p>')+'</div>');
+  return panel(baseline?'Tạo Hành động':'Hành động cần rà soát',
+    'Công việc ngắn hạn giao cho từng cá nhân, bảo đảm hoàn thành trong một '+periodName()+'.',
+    addButton('tasks','Tạo Hành động'),
+    '<div class="list">'+(rows||'<p class="empty">Chưa có hành động nào. Bấm <strong>Tạo Hành động</strong> để chốt việc sinh ra từ B6 · Vấn đề.</p>')+'</div>');
 }
+/* ════════════════════════════════════════════════════════════════════
+   B7 · KẾT LUẬN — chép đúng màn "7. Kết luận" của Simplamo
+   Simplamo xếp 4 khối theo thứ tự: Tạo Hành động · Thông điệp truyền
+   thông · Đánh giá chất lượng cuộc họp (Thành viên · Vắng · Điểm 1-10)
+   · 2 tuỳ chọn (tự lưu trữ, email tóm tắt) rồi mới tới nút Kết thúc.
+   Bản cũ chỉ có một ô ghi chú và một điểm chung cho cả buổi.
+
+   Danh sách thành viên lấy từ đúng ô "Ký nhận thành viên tham gia" đã
+   có sẵn, không dựng thêm danh sách thứ hai để khỏi lệch người.
+   ════════════════════════════════════════════════════════════════════ */
+function dsThanhVienHop() {
+  const ky = data().kyNhan;
+  return Array.isArray(ky) ? ky : [];
+}
+function soDiemHop() {
+  const d = data();
+  d.diemHop ??= {};
+  return d.diemHop;
+}
+function diemTrungBinh() {
+  const bang = soDiemHop();
+  const diem = dsThanhVienHop()
+    .map(n => bang[n.ma]).filter(x => x && !x.vang && Number(x.diem) > 0)
+    .map(x => Number(x.diem));
+  return diem.length ? Math.round(diem.reduce((a,b)=>a+b,0)/diem.length*10)/10 : 0;
+}
+/* Điểm chung của buổi (d.rating — đã dùng trong biên bản và Lịch sử họp)
+   bám theo trung bình của những người CÓ MẶT, để một con số duy nhất
+   chạy suốt từ màn họp ra tới biên bản. */
+function dongBoDiemHop() {
+  const tb = diemTrungBinh();
+  if (tb) data().rating = Math.round(tb);
+}
+function bangDanhGiaHop() {
+  const ds = dsThanhVienHop();
+  const bang = soDiemHop();
+  const nut = '<button class="button secondary" type="button" data-action="ky-chon-nguoi">Chọn thành viên tham gia</button>';
+  if (!ds.length) {
+    return panel('Đánh giá chất lượng cuộc họp','Thành viên · Vắng · Điểm (1-10)',nut,
+      '<p class="empty">Chưa chọn thành viên tham gia. Bấm <strong>Chọn thành viên tham gia</strong> để lấy danh sách rồi chấm điểm.</p>');
+  }
+  const dong = ds.map(n => {
+    const o = bang[n.ma] || {};
+    const chon = Array.from({length:10},(_,i)=>
+      '<option value="'+(i+1)+'"'+(Number(o.diem)===i+1?' selected':'')+'>'+(i+1)+'</option>').join('');
+    return '<tr'+(o.vang?' class="dg-vang"':'')+'><th scope="row">'+label(n.ten)+
+      (n.viTri?'<small>'+label(n.viTri)+'</small>':'')+'</th>'+
+      '<td><input type="checkbox" data-action="dg-vang" data-ma="'+label(n.ma)+'"'+(o.vang?' checked':'')+
+      ' aria-label="'+label(n.ten)+' vắng mặt"></td>'+
+      '<td><select data-action="dg-diem" data-ma="'+label(n.ma)+'"'+(o.vang?' disabled':'')+
+      ' aria-label="Điểm của '+label(n.ten)+'"><option value="">—</option>'+chon+'</select></td></tr>';
+  }).join('');
+  const tb = diemTrungBinh();
+  const daCham = ds.filter(n => bang[n.ma] && !bang[n.ma].vang && Number(bang[n.ma].diem) > 0).length;
+  const vang = ds.filter(n => bang[n.ma]?.vang).length;
+  const canh = tb && tb < 8
+    ? '<p class="vd-canh"><strong>Trung bình '+tb+'/10.</strong> Dưới 8 thì hỏi ngay: buổi sau cần sửa gì?</p>'
+    : '';
+  return panel('Đánh giá chất lượng cuộc họp',
+    '<strong>'+(tb||'—')+' / 10</strong> · '+daCham+'/'+ds.length+' người đã chấm'+(vang?' · '+vang+' vắng':''),
+    nut,
+    '<div class="dg-bang"><table><thead><tr><th scope="col">Thành viên</th>'+
+    '<th scope="col">Vắng</th><th scope="col">Điểm (1-10)</th></tr></thead><tbody>'+dong+'</tbody></table></div>'+canh);
+}
+function oTuyChonHop() {
+  const t = data().tuyChon ??= {luuTru:true,email:true};
+  const o = (k,chu) => '<label class="tc-dong"><input type="checkbox" data-action="tuychon" data-key="'+k+'"'+
+    (t[k]?' checked':'')+'>'+chu+'</label>';
+  return '<div class="tc-khoi">'+
+    o('luuTru','Tự động lưu trữ Phản hồi, Hành động và Vấn đề đã hoàn thành?')+
+    o('email','Bạn muốn gửi email tóm tắt?')+'</div>';
+}
+/* Simplamo tách Vấn đề thành 2 tab Ngắn hạn / Dài hạn: ngắn hạn là việc
+   xử lý ngay trong buổi, dài hạn là việc để dành cho họp quý. Không tách
+   thì danh sách dài hạn chen vào, 60 phút IDS bị loãng. */
+const KY_HAN_VAN_DE = ['Ngắn hạn','Dài hạn'];
+let tabVanDe = 'Ngắn hạn';
+const kyHanVanDe = item => KY_HAN_VAN_DE.includes(item.han) ? item.han : 'Ngắn hạn';
 function contentFor(key) {
   switch(key) {
     case 'kpis': return kpiGuide()+(isJoint()?comparisonPanel(true):kpiPanel(false));
@@ -384,14 +512,20 @@ function contentFor(key) {
         pill(label(item.status),item.status==='Cần xử lý'?'warn':'good')+editButton(key,item.id)+
         (item.status==='Hoàn thành'?'':workflowButton('raise-goal',item.id,'Đưa vào Vấn đề'))+'</div>');
     case 'issues': {
-      const issues = [...data().issues].sort((a,b)=>Number(a.solved)-Number(b.solved)||['Cao','Vừa','Thấp'].indexOf(a.priority)-['Cao','Vừa','Thấp'].indexOf(b.priority));
+      const issues = data().issues.filter(item=>kyHanVanDe(item)===tabVanDe).sort((a,b)=>Number(a.solved)-Number(b.solved)||['Cao','Vừa','Thấp'].indexOf(a.priority)-['Cao','Vừa','Thấp'].indexOf(b.priority));
       const list = issues.map((item,index)=>'<div class="row"><div class="row-text"><strong>'+label(item.title)+'</strong><small>'+label([item.branch,item.solution||'Chưa chốt hành động'].filter(Boolean).join(' · '))+'</small></div>'+
         (!item.solved&&index<3?'<span class="priority priority-discussion">Thảo luận '+(index+1)+'</span>':'')+
         '<span class="priority">'+label(item.priority)+'</span>'+
         pill(issueStatus(item),item.solved?'good':issueStatus(item)===TRANG_THAI_CHOT?'neutral':'warn')+editButton(key,item.id)+
         (item.taskId?'<span class="priority">Đã vào Việc cần làm</span>'
           :item.solution?workflowButton('task-from-issue',item.id,'Tạo hành động'):'')+'</div>').join('');
-      return issuesGuide()+panel('Danh sách vấn đề','Xác định · Thảo luận · Giải quyết',addButton(key,'Thêm vấn đề'),'<div class="list">'+(list||'<p class="empty">Chưa có vấn đề.</p>')+'</div>');
+      const dem = han => data().issues.filter(item=>kyHanVanDe(item)===han && !item.solved).length;
+      const tab = KY_HAN_VAN_DE.map(han=>'<button type="button" class="vd-tab'+(tabVanDe===han?' vd-tab-chon':'')+
+        '" data-action="tab-van-de" data-key="'+han+'" aria-pressed="'+(tabVanDe===han)+'">'+han+
+        (dem(han)?'<span class="vd-tab-so">'+dem(han)+'</span>':'')+'</button>').join('');
+      return issuesGuide()+'<div class="vd-tabs" role="group" aria-label="Kỳ hạn vấn đề">'+tab+'</div>'+
+        panel('Danh sách vấn đề · '+tabVanDe,'Xác định · Thảo luận · Giải quyết (IDS)',addButton(key,'Tạo Vấn đề'),
+          '<div class="list">'+(list||'<p class="empty">Chưa có vấn đề '+tabVanDe.toLowerCase()+' nào.</p>')+'</div>');
     }
     case 'good':
       return goodNewsGuide() + '<div><button class="button secondary" data-view="awards">'+icon('spark')+'Mở Vinh danh</button></div>' + rowsPanel(key,'Tin tốt','','Thêm tin tốt',item=>
@@ -404,8 +538,20 @@ function contentFor(key) {
     case 'close': {
       const d = data();
       const scores = Array.from({length:10},(_,i)=>'<button type="button" data-action="rate" data-id="'+(i+1)+'" class="button '+(d.rating===i+1?'primary':'secondary')+'" aria-pressed="'+(d.rating===i+1)+'">'+(i+1)+'</button>').join('');
-      return conclusionGuide()+closingActions()+panel('Kết thúc buổi họp','Ghi lại nội dung cần truyền đạt và đánh giá hiệu quả.','',
-        '<form id="close-form" class="notes"><label for="minutes">Biên bản và thông điệp cần truyền đạt</label><textarea id="minutes" name="minutes" placeholder="Quyết định, cam kết và nội dung cần truyền đạt…">'+label(d.notes)+'</textarea><p>Điểm buổi họp / 10</p><div class="score" aria-label="Điểm buổi họp">'+scores+'</div><div class="session-actions"><button class="button secondary" type="submit">Lưu ghi chú</button><button class="button primary" type="submit" name="finish" value="1">'+(d.session?.endedAt?'Cập nhật biên bản':'Chốt biên bản')+'</button></div>'+(d.session?.endedAt?'<p class="finished">Biên bản đã lưu trong Lịch sử họp.</p>':'')+'</form>');
+      const ketThuc = d.session?.endedAt ? 'Cập nhật biên bản' : 'Kết thúc · chốt biên bản';
+      return conclusionGuide()+closingActions()+
+        panel('Thông điệp truyền thông','Thông điệp / bài học của '+periodName()+' này · hiện cho cả đội ngũ','',
+          '<div class="notes"><label for="minutes" class="sr">Thông điệp truyền thông</label>'+
+          '<textarea id="minutes" name="minutes" placeholder="Hãy bắt đầu viết thông điệp / bài học cho '+periodName()+' này…">'+label(d.notes)+'</textarea></div>')+
+        bangDanhGiaHop()+
+        panel('Kết thúc buổi họp','Điểm chung của buổi · tự lấy trung bình của người có mặt, sửa tay được.','',
+          '<form id="close-form" class="notes"><p>Điểm buổi họp / 10</p>'+
+          '<div class="score" aria-label="Điểm buổi họp">'+scores+'</div>'+
+          oTuyChonHop()+
+          '<div class="session-actions"><button class="button secondary" type="submit">Lưu ghi chú</button>'+
+          '<button class="button primary" type="submit" name="finish" value="1">'+ketThuc+'</button>'+
+          (d.session?.endedAt?'<button class="button secondary" type="button" data-action="email-tom-tat">Mở email tóm tắt</button>':'')+
+          '</div>'+(d.session?.endedAt?'<p class="finished">Biên bản đã lưu trong Lịch sử họp.</p>':'')+'</form>');
     }
     default: return '';
   }
@@ -424,10 +570,10 @@ function weeklyHandover() {
   const rows = [
     ['B1 · Tin tốt','1 · Check-in; mục Vinh danh tương ứng bước 4'],
     ['B2 · Chỉ số','3 · Toàn cảnh và giải trình từng chi nhánh'],
-    ['B3 · Rà soát mục tiêu','3 · Phần giải trình tiến độ, lồng ghép trong báo cáo chi nhánh'],
-    ['B4 · Phản hồi','4 · Vinh danh và 5 · Cần hỗ trợ, tùy nội dung phản hồi'],
-    ['B5 · Vấn đề cần giải quyết','5 · Cần hỗ trợ'],
-    ['B6 · Danh sách hành động','2 · Việc tuần trước'],
+    ['B3 · Rà soát Mục tiêu','3 · Phần giải trình tiến độ, lồng ghép trong báo cáo chi nhánh'],
+    ['B4 · Phản hồi từ khách hàng/nhân viên','4 · Vinh danh và 5 · Cần hỗ trợ, tùy nội dung phản hồi'],
+    ['B5 · Danh sách Hành động','2 · Việc tuần trước'],
+    ['B6 · Vấn đề cần giải quyết','5 · Cần hỗ trợ'],
     ['B7 · Kết luận','6 · Chốt việc, 7 · Thông điệp và 8 · Chấm điểm'],
   ].map(([quick,formal])=>'<tr><th scope="row">'+quick+'</th><td>'+formal+'</td></tr>').join('');
   return '<section class="panel weekly-handover" aria-labelledby="handover-title"><div class="panel-head">'+
@@ -484,7 +630,8 @@ function meeting() {
   const active = d.session && !d.session.endedAt;
   const step = stepByKey(active ? d.session.step : previewStep);
   const index = steps.indexOf(step);
-  const control = active?'<button class="button secondary clock" data-action="timer"></button>':'<button class="button primary" data-action="start">'+icon('play')+(d.session?.endedAt?'Bắt đầu buổi mới':'Bắt đầu cuộc họp')+'</button>';
+  const tongGio = '<span class="clock-tong'+(giayTong(d.session)>meetingMinutes()*60?' qua-gio':'')+'" data-gio-tong>Tổng '+mmss(giayTong(d.session))+' / '+meetingMinutes()+'′</span>';
+  const control = (active?tongGio:'')+(active?'<button class="button secondary clock" data-action="timer"></button>':'<button class="button primary" data-action="start">'+icon('play')+(d.session?.endedAt?'Bắt đầu buổi mới':'Bắt đầu cuộc họp')+'</button>');
   const next = index<steps.length-1?'<button class="button primary" data-action="next">'+(active?'Hoàn tất bước và tiếp tục':'Xem bước tiếp theo')+'</button>':'';
   return pageTitle(meetingTitle(),label(isJoint()?branchNames.map(name=>name.split(' · ')[1]).join(' · '):branchSelect.value)+' · '+periodDate(d.session?.date||today())+' · '+dateText(d.session?.date||today()),'<div class="session-actions">'+control+nutKetThuc()+nutBuoiMoi()+'</div>')+
     '<div class="dashboard"><div><div class="column"><p>'+step.detail+'</p>'+contentFor(step.key)+'</div><div class="step-footer"><button class="button secondary" data-action="prev" '+(index===0?'disabled':'')+'>Mục trước</button>'+next+'</div></div></div>';
@@ -530,7 +677,7 @@ function newSession(step) {
   const d = data();
   d.notes = '';
   d.rating = 0;
-  d.session = {id:uid(),date:today(),step,weeklyPreset:state.period==='week'?state.weeklyPreset:null,done:[],startedAt:Date.now(),taskBaseline:d.tasks.map(task=>task.id),tick:null,elapsed:0,endedAt:null};
+  d.session = {id:uid(),date:today(),step,weeklyPreset:state.period==='week'?state.weeklyPreset:null,done:[],startedAt:Date.now(),taskBaseline:d.tasks.map(task=>task.id),tick:null,elapsed:0,daDung:{},endedAt:null};
 }
 function setStep(key) {
   const session = data().session;
@@ -540,23 +687,34 @@ function setStep(key) {
     return;
   }
   if (session.step!==key) {
+    chotGioBuoc(session);
     session.step = key;
-    session.tick = null;
-    session.elapsed = 0;
   }
   save();
   changeView('meeting');
 }
 function updateTimer() {
-  const clock = workspace.querySelector('.clock');
   const session = data().session;
-  if (!clock || !session) return;
-  const limit = duration(session.step)*60;
-  const elapsed = session.elapsed + (session.tick ? Math.floor((Date.now()-session.tick)/1000) : 0);
-  const remaining = Math.max(0,limit-elapsed);
-  const time = String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
-  const text = remaining===0?'Hết giờ · Đặt lại':session.tick?'Tạm dừng':'Chạy giờ';
-  clock.textContent = time+' · '+text;
+  const clock = workspace.querySelector('.clock');
+  if (clock && session) {
+    const limit = duration(session.step)*60;
+    const remaining = Math.max(0,limit-giayDangChay(session));
+    clock.textContent = mmss(remaining)+' · '+
+      (remaining===0?'Hết giờ · Đặt lại':session.tick?'Tạm dừng':'Chạy giờ');
+  }
+  /* Số giờ trên chương trình họp và ô Tổng — chuẩn Simplamo. */
+  for (const o of document.querySelectorAll('[data-gio-buoc]')) {
+    const key = o.dataset.gioBuoc;
+    const giay = giayBuoc(key,session);
+    o.textContent = mmss(giay);
+    o.classList.toggle('qua-gio', giay > duration(key)*60);
+  }
+  const tong = document.querySelector('[data-gio-tong]');
+  if (tong) {
+    const giay = giayTong(session);
+    tong.textContent = 'Tổng '+mmss(giay)+' / '+meetingMinutes()+'′';
+    tong.classList.toggle('qua-gio', giay > meetingMinutes()*60);
+  }
 }
 setInterval(updateTimer,250);
 function toggleTimer() {
@@ -565,7 +723,9 @@ function toggleTimer() {
   if (s.tick) {
     s.elapsed += Math.floor((Date.now()-s.tick)/1000);
     s.tick = null;
-    if (s.elapsed>=max) s.elapsed = 0;
+    /* Hết giờ bấm lần nữa là đặt lại đồng hồ — số giây đã dùng vẫn phải
+       được cộng vào sổ, không thì bước lố giờ lại hiện 00:00. */
+    if (s.elapsed>=max) chotGioBuoc(s);
   } else {
     s.tick = Date.now();
   }
@@ -587,7 +747,7 @@ const fieldsByKey = {
   kpis:[textField('title','Tên chỉ số',true),textField('owner','Người phụ trách',true),selectField('unit','Đơn vị',['xe','lượt','%','triệu đ','khách','lốp','phiếu','đơn']),numberField('target','Chỉ tiêu'),numberField('actual','Thực tế')],
   goals:[...mainFields,selectField('status','Trạng thái',['Đúng tiến độ','Cần xử lý','Hoàn thành']),areaField('milestones','Tiến độ cột mốc')],
   tasks:[...mainFields,{name:'date',title:'Hạn hoàn thành',type:'date'},selectField('status','Trạng thái',TRANG_THAI_VIEC)],
-  issues:[textField('title','Vấn đề',true),textField('owner','Người phụ trách'),selectField('priority','Mức ưu tiên',['Cao','Vừa','Thấp']),areaField('cause','Xác định nguyên nhân'),areaField('discussion','Ghi nhận thảo luận'),areaField('solution','Hành động đã chốt'),selectField('solved','Trạng thái',['Đang mở',TRANG_THAI_CHOT,'Đã xử lý'])],
+  issues:[textField('title','Vấn đề',true),selectField('han','Kỳ hạn',KY_HAN_VAN_DE),textField('owner','Người phụ trách'),selectField('priority','Mức ưu tiên',['Cao','Vừa','Thấp']),areaField('cause','Xác định nguyên nhân'),areaField('discussion','Ghi nhận thảo luận'),areaField('solution','Hành động đã chốt'),selectField('solved','Trạng thái',['Đang mở',TRANG_THAI_CHOT,'Đã xử lý'])],
 };
 function fieldMarkup(field,item,key) {
   const value = field.name==='solved' ? issueStatus(item)
@@ -732,12 +892,23 @@ function finishMeeting() {
   const s = d.session;
   /* Kết thúc giữa bước thì không tự đánh dấu B7 đã rà soát, để số "x / 7" trung thực */
   if (s.step==='close' && !s.done.includes('close')) s.done.push('close');
+  /* Giữ lại số giờ của bước đang chạy trước khi đóng phiên, không thì
+     thời lượng ghi vào biên bản thiếu mất bước cuối. */
+  chotGioBuoc(s);
   s.endedAt ??= Date.now();
   s.tick = null;
-  const snapshot = structuredClone({id:s.id,title:meetingTitle(s.weeklyPreset??'quick'),period:state.period,branch:branchSelect.value,comparison:isJoint()?comparisonRows():null,acknowledged:s.acknowledged??[],kyNhan:d.kyNhan??[],date:s.date,done:s.done,rating:d.rating,notes:d.notes,tasks:d.tasks,issues:d.issues,kpis:d.kpis,goals:d.goals,good:d.good,news:d.news,awards:awardLines(s.date)});
+  const snapshot = structuredClone({id:s.id,thoiLuong:giayTong(s),daDung:{...(s.daDung||{})},diemHop:d.diemHop??null,title:meetingTitle(s.weeklyPreset??'quick'),period:state.period,branch:branchSelect.value,comparison:isJoint()?comparisonRows():null,acknowledged:s.acknowledged??[],kyNhan:d.kyNhan??[],date:s.date,done:s.done,rating:d.rating,notes:d.notes,tasks:d.tasks,issues:d.issues,kpis:d.kpis,goals:d.goals,good:d.good,news:d.news,awards:awardLines(s.date)});
   const index = d.history.findIndex(item=>item.id===s.id);
   if (index===-1) d.history.push(snapshot);
   else d.history[index] = snapshot;
+  /* Tuỳ chọn "Tự động lưu trữ" của Simplamo: việc đã hoàn thành, vấn đề đã
+     xử lý và phản hồi của buổi này được cất vào biên bản (đã chụp ở trên)
+     rồi dọn khỏi màn đang họp, để kỳ sau mở ra chỉ còn việc CHƯA xong. */
+  if (d.tuyChon?.luuTru) {
+    d.tasks = d.tasks.filter(x=>!x.done);
+    d.issues = d.issues.filter(x=>!x.solved);
+    d.news = [];
+  }
   save();
   /* Tracy chốt 30/11/2026: chốt biên bản là PHIẾU TỰ SINH — trang in theo mẫu
      chuẩn 4DX mở ra ngay, ký xác nhận được, không phải bấm thêm nút nào. */
@@ -750,7 +921,9 @@ function finishMeeting() {
 workspace.addEventListener('submit',event=>{
   if (event.target.id!=='close-form') return;
   event.preventDefault();
-  data().notes = event.target.elements.minutes.value.trim();
+  /* Ô thông điệp nay nằm ở khối riêng phía trên, không còn trong form. */
+  const oThongDiep = workspace.querySelector('#minutes');
+  if (oThongDiep) data().notes = oThongDiep.value.trim();
   if (event.submitter?.name==='finish') finishMeeting();
   else {
     save();
@@ -765,6 +938,28 @@ workspace.addEventListener('input',event=>{
 });
 workspace.addEventListener('change',event=>{
   const {action,id:taskId} = event.target.dataset;
+  /* B7 · Đánh giá chất lượng cuộc họp — chuẩn Simplamo */
+  if (action==='dg-vang' || action==='dg-diem') {
+    const ma = event.target.dataset.ma;
+    const bang = soDiemHop();
+    bang[ma] ??= {vang:false,diem:0};
+    if (action==='dg-vang') {
+      bang[ma].vang = event.target.checked;
+      if (event.target.checked) bang[ma].diem = 0;
+    } else {
+      bang[ma].diem = Number(event.target.value) || 0;
+    }
+    dongBoDiemHop();
+    save();
+    render();
+    return;
+  }
+  if (action==='tuychon') {
+    const t = data().tuyChon ??= {luuTru:true,email:true};
+    t[event.target.dataset.key] = event.target.checked;
+    save();
+    return;
+  }
   if (action==='ack-task') {
     const session = data().session;
     const acknowledged = new Set(session.acknowledged);
@@ -841,6 +1036,10 @@ document.addEventListener('click',event=>{
         window.CARDIY_VIEC_LIVE?.doc?.();
       }
       changeView('meeting');
+      break;
+    case 'tab-van-de':
+      tabVanDe = key;
+      render();
       break;
     case 'mo-chuong-trinh':
       moChuongTrinh = !moChuongTrinh;
@@ -949,6 +1148,16 @@ document.addEventListener('click',event=>{
       }
       save();
       break;
+    /* Tuỳ chọn "gửi email tóm tắt" của Simplamo. App không tự gửi thay ai:
+       chỉ mở sẵn thư nháp trong hộp thư của người chủ trì để họ bấm Gửi. */
+    case 'email-tom-tat': {
+      const bb = d.history[d.history.length-1];
+      if (!bb) { message('Chưa có biên bản để tóm tắt.'); break; }
+      const than = reportText(bb).slice(0,1800);
+      window.open('mailto:?subject='+encodeURIComponent('CARDIY · '+reportTitle(bb))+
+        '&body='+encodeURIComponent(than),'_blank');
+      break;
+    }
     case 'view-report': {
       const item = findReport(id);
       /* Tracy chốt 30/11/2026: xem lại biên bản cũ cũng ra đúng phiếu mẫu chuẩn 4DX,

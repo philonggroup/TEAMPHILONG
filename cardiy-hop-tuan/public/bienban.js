@@ -265,6 +265,16 @@
       ? branchNames.map(t => esc(t)).join('  •  ')
       : esc(tenBan);
     const daRaSoat = (s.done || []).map(k => esc(stepTitle(k, kyId))).join(', ');
+    /* Thời lượng thực tế của buổi — chuẩn Simplamo bày "Tổng" ngay trong họp,
+       nên biên bản cũng phải ghi lại để so với định mức 90 phút. */
+    const giayHop = bb ? Number(bb.thoiLuong || 0)
+      : (typeof giayTong === 'function' && data().session ? giayTong(data().session) : 0);
+    const dinhMuc = (bb && bb.period ? periods[bb.period].minutes : (typeof agendaMinutes === 'function' ? agendaMinutes() : []))
+      .reduce((a, b2) => a + b2, 0);
+    const dongThoiLuong = giayHop
+      ? Math.floor(giayHop / 60) + ' phút ' + String(Math.floor(giayHop) % 60).padStart(2, '0') + ' giây'
+        + (dinhMuc ? ' / định mức ' + dinhMuc + ' phút' : '')
+      : 'Chưa bấm giờ';
 
     const bangKy = '<table class="kn"><thead><tr><th>#</th><th>Họ và tên</th><th>Vị trí</th>' +
       '<th>Chi nhánh</th><th>Xác nhận đã nắm rõ</th><th>Chữ ký</th></tr></thead><tbody>' +
@@ -327,6 +337,7 @@
       '<tr><td>Thư ký</td><td>' + CHO_GHI + '</td></tr>' +
       '<tr><td>Thành phần dự họp</td><td>' + ky.length + (nguoi.length ? ' / ' + nguoi.length : '') + ' người xác nhận có mặt</td></tr>' +
       '<tr><td>Mục đã rà soát</td><td>' + (daRaSoat || 'Chưa ghi nhận') + '</td></tr>' +
+      '<tr><td>Thời lượng</td><td>' + esc(dongThoiLuong) + '</td></tr>' +
       '<tr><td>Điểm buổi họp</td><td>' + (d.rating ? esc(d.rating) + ' / 10' : 'Chưa chấm') + '</td></tr>' +
       '<tr><td>Ngày lập biên bản</td><td>' + esc(gio(new Date())) + '</td></tr>' +
       '</table>' +

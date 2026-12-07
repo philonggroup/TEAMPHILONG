@@ -4,6 +4,30 @@ Mã nguồn app điều hành họp tuần / tháng / quý / năm của Phi Long
 
 **Chạy thật tại:** https://philonggroup.github.io/TEAMPHILONG/cardiy-hop-tuan/public/index.html
 
+## Khung họp chuẩn (Tracy chốt 07/12/2026)
+
+Chép đúng 100% màn **Họp Tuần (L10)** trên workspace Simplamo của Phi Long — 7 phần / 90 phút:
+
+| # | Phần | Phút | Nội dung |
+|---|---|---|---|
+| 1 | Tin tốt | 5 | Tin tốt cá nhân và tin tốt công việc trong 7 ngày qua |
+| 2 | Chỉ số | 5 | Thực đạt so với chỉ tiêu · kỳ Tuần · Tháng · Quý · Năm |
+| 3 | Rà soát Mục tiêu | 5 | Tiến độ cột mốc kế hoạch 90 ngày |
+| 4 | Phản hồi từ khách hàng/nhân viên | 5 | Phản hồi tích cực và chưa tích cực, bên ngoài và nội bộ |
+| 5 | Danh sách Hành động | 5 | **Rà soát** việc đã giao kỳ trước |
+| 6 | Vấn đề cần giải quyết | 60 | IDS · tách 2 tab **Ngắn hạn** / **Dài hạn** |
+| 7 | Kết luận | 5 | Tạo Hành động · Thông điệp truyền thông · Đánh giá chất lượng (Thành viên · Vắng · Điểm 1-10) · 2 tuỳ chọn · Kết thúc |
+
+Hành động đứng **trước** Vấn đề: bước 5 chỉ rà soát việc cũ, hành động **mới** sinh ra ở bước 7
+sau khi IDS xong — giữ đúng luồng *vấn đề → chốt hành động*, chỉ đổi chỗ chốt sang cuối buổi
+cho khớp Simplamo.
+
+Kỳ Tháng · Quý · Năm dùng cùng 7 phần đó, giữ nguyên trọng số (phần Vấn đề ~2/3 thời lượng),
+chỉ co giãn tổng thời gian: 45 · 60 · 90 phút.
+
+Đồng hồ: ô **Tổng** trên đầu màn họp và giờ đã dùng của **từng bước** ngay trên Chương trình họp,
+vượt định mức thì đỏ. Thời lượng thực tế được ghi vào biên bản.
+
 ## Cấu trúc
 
 | Thư mục / file | Nội dung |

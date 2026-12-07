@@ -564,3 +564,34 @@ body.dang-khoa aside,body.dang-khoa main{filter:blur(6px);pointer-events:none;us
 .hero .hero-actions{flex:none;justify-self:start}
 .button.ketthuc{background:var(--accent-green);color:#fff;border-color:var(--accent-green)}
 .button.ketthuc svg{width:17px;height:17px}
+
+/* ── Khung họp chuẩn Simplamo · 07/12/2026 ──────────────────────────
+   Đồng hồ tổng + giờ từng bước, tab Vấn đề ngắn/dài hạn và bảng
+   đánh giá chất lượng cuộc họp ở B7. */
+.nav-sub-gio{display:inline-flex;align-items:center;gap:5px;margin-left:auto;font-variant-numeric:tabular-nums}
+.nav-sub-gio b{font-weight:800;color:#c9dcf7}
+.nav-sub-gio b.qua-gio{color:#ffb4a8}
+.clock-tong{display:inline-flex;align-items:center;min-height:41px;padding:9px 13px;border-radius:9px;
+  background:#eaf1ff;color:#17457d;font-weight:800;font-size:.875rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock-tong.qua-gio{background:#fde8e8;color:#952520}
+.vd-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.vd-tab{display:inline-flex;align-items:center;gap:7px;min-height:41px;padding:9px 15px;border-radius:9px;
+  border:1px solid #dce6f4;background:#fff;color:var(--ink);font-weight:750;font-size:.875rem}
+.vd-tab-chon{background:#eaf1ff;border-color:var(--accent-blue);box-shadow:inset 0 -2px var(--accent-blue)}
+.vd-tab-so{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;
+  background:#17457d;color:#fff;font-size:.72rem;font-weight:800}
+.vd-tab-chon .vd-tab-so{background:var(--accent-blue)}
+.dg-bang{padding:0 19px 6px;overflow:auto}
+.dg-bang table{white-space:normal}
+.dg-bang th:first-child{background:#fff;color:var(--ink);font-weight:700;padding-left:0}
+.dg-bang thead th{background:#f5f8fd;color:#52627a;font-weight:750}
+.dg-bang thead th:first-child{background:#f5f8fd}
+.dg-bang th small{display:block;font-weight:600;font-size:.77rem;color:var(--muted);margin-top:2px}
+.dg-bang td{text-align:center}
+.dg-bang select{min-width:72px;padding:6px 28px 6px 10px}
+.dg-bang input[type=checkbox]{width:19px;height:19px;accent-color:var(--blue)}
+.dg-vang th,.dg-vang td{opacity:.55}
+.tc-khoi{display:grid;gap:9px;margin:4px 0 14px}
+.tc-dong{display:flex;align-items:flex-start;gap:9px;font-size:.875rem;font-weight:650;cursor:pointer}
+.tc-dong input[type=checkbox]{width:19px;height:19px;accent-color:var(--blue);flex:none;margin-top:1px}
+@media(max-width:650px){.dg-bang{padding-inline:12px}.clock-tong{padding:7px 10px;font-size:.81rem}}
