@@ -32,6 +32,10 @@ vượt định mức thì đỏ. Thời lượng thực tế được ghi vào 
 mỗi bước hai cột `đã dùng` · `định mức` · thư ký · công tắc **Gợi ý cách họp** (mặc định TẮT đúng
 như mẫu) · **Rời cuộc họp** (dừng giờ, giữ buổi đang mở — khác Kết thúc là chốt biên bản).
 
+Bước 3 xem theo **Danh sách · Bảng · Timeline · Sơ đồ cây** như Simplamo, kèm chip kỳ `Q4 2026`:
+Bảng xếp theo trạng thái; Timeline vẽ thanh trong khoảng quý từ **Ngày bắt đầu** và **Hạn** của mục
+tiêu (thiếu ngày thì báo rõ, không tự đoán); Sơ đồ cây dựng theo ô **Thuộc mục tiêu cấp trên**.
+
 Bước 5 xem theo **Danh sách** hoặc **Kanban** (3 cột trạng thái). Thao tác trạng thái và ghi lên
 app PHI LONG GROUP làm ở chế độ Danh sách.
 

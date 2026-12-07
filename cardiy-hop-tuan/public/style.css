@@ -626,3 +626,31 @@ body.dang-khoa aside,body.dang-khoa main{filter:blur(6px);pointer-events:none;us
 .kb .empty{padding:8px 0;font-size:.81rem}
 @media(max-width:940px){.kb{grid-template-columns:1fr}}
 @media(max-width:650px){.kb{padding-inline:12px}}
+
+/* ── B3 · 4 kiểu xem mục tiêu (Danh sách · Bảng · Timeline · Sơ đồ cây) ── */
+.vd-chip-ky{display:inline-flex;align-items:center;min-height:41px;padding:9px 14px;border-radius:9px;
+  background:#17427b;color:#fff;font-weight:800;font-size:.875rem;white-space:nowrap}
+.tl{padding:0 19px 19px;overflow:auto}
+.tl-thang,.tl-dong{display:flex;align-items:center;gap:12px;min-width:620px}
+.tl-thang{padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:9px;color:var(--muted);font-size:.78rem;font-weight:750}
+.tl-ten{flex:0 0 210px;min-width:0}
+.tl-ten strong{display:block;font-size:.875rem;overflow-wrap:anywhere}
+.tl-ten small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+.tl-rai{position:relative;flex:1;height:30px;display:flex;background:
+  repeating-linear-gradient(90deg,#f5f8fd 0,#f5f8fd calc(33.33% - 1px),#e0e8f3 calc(33.33% - 1px),#e0e8f3 33.33%);
+  border-radius:7px}
+.tl-thang .tl-rai{background:none;height:auto}
+.tl-thang .tl-rai span{text-align:center}
+.tl-dong{padding:5px 0}
+.tl-thanh{position:absolute;top:4px;height:22px;border-radius:999px;display:flex;align-items:center;justify-content:flex-end;
+  padding:0 9px;color:#fff;font-size:.72rem;font-weight:800;white-space:nowrap;overflow:hidden}
+.tl-dung{background:#0a4da2}.tl-cham{background:#d98324}.tl-xong{background:#2f8f63}
+.cay{padding:0 19px 19px}
+.cay ul{list-style:none;margin:0;padding:0}
+.cay ul ul{margin-left:14px;padding-left:16px;border-left:2px solid #dbe6f5}
+.cay li{margin-top:8px}
+.cay-nut{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.cay-nut strong{font-size:.875rem;overflow-wrap:anywhere}
+.cay-nut small{color:var(--muted);font-size:.78rem;margin-right:auto}
+.cay ul ul .cay-nut{background:#f8fbff}
+@media(max-width:650px){.tl,.cay{padding-inline:12px}.tl-ten{flex-basis:140px}}

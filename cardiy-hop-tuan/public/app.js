@@ -528,7 +528,92 @@ function oTuyChonHop() {
 /* Simplamo tách Vấn đề thành 2 tab Ngắn hạn / Dài hạn: ngắn hạn là việc
    xử lý ngay trong buổi, dài hạn là việc để dành cho họp quý. Không tách
    thì danh sách dài hạn chen vào, 60 phút IDS bị loãng. */
+/* ════════════════════════════════════════════════════════════════════
+   B3 · RÀ SOÁT MỤC TIÊU — 4 kiểu xem như Simplamo
+   Simplamo bày: Danh sách · Bảng · Timeline · Sơ đồ cây, kèm chip kỳ
+   "Q4 2026" và tiêu đề "Kế hoạch 90 ngày Q4 2026".
+   Timeline đọc Ngày bắt đầu / Hạn; Sơ đồ cây đọc ô "Thuộc mục tiêu
+   cấp trên". Mục tiêu chưa khai thì vẫn hiện, gom xuống cuối và báo
+   rõ còn thiếu gì — không tự đoán ngày, vì đoán sai là chệch kế hoạch.
+   ════════════════════════════════════════════════════════════════════ */
 const KY_HAN_VAN_DE = ['Ngắn hạn','Dài hạn'];
+const KIEU_XEM_MUC_TIEU = ['Danh sách','Bảng','Timeline','Sơ đồ cây'];
+const TRANG_THAI_MUC_TIEU = ['Đúng tiến độ','Cần xử lý','Hoàn thành'];
+const KHONG_CHA = '— Mục tiêu gốc —';
+let xemMucTieu = 'Danh sách';
+const gonTen = v => String(v ?? '').trim();
+const chaCuaMucTieu = x => (gonTen(x.parent) && x.parent !== KHONG_CHA) ? gonTen(x.parent) : '';
+/* Quý của kỳ đang họp — mốc hai đầu để vẽ Timeline. */
+function khoangQuy(ngay = data().session?.date || today()) {
+  const [y,m] = ngay.split('-').map(Number);
+  const q = Math.ceil(m/3);
+  const dau = Date.UTC(y,(q-1)*3,1);
+  const cuoi = Date.UTC(y,q*3,0);
+  return {q, y, dau, cuoi, nhan:'Q'+q+' '+y, songay:(cuoi-dau)/86400000 + 1};
+}
+const ngayUTC = v => { const [y,m,d] = v.split('-').map(Number); return Date.UTC(y,m-1,d); };
+function bangMucTieu() {
+  const cot = TRANG_THAI_MUC_TIEU.map(tt => {
+    const ds = data().goals.filter(x => (x.status||'Đúng tiến độ') === tt);
+    const the = ds.map(x =>
+      '<article class="kb-the"><strong>'+label(x.title)+'</strong>' +
+      '<small>'+label(x.owner||'Chưa có người phụ trách')+'</small>' +
+      (x.due?'<div class="kb-chan">'+pill('Hạn '+dateText(x.due),'neutral')+editButton('goals',x.id)+'</div>'
+            :'<div class="kb-chan">'+editButton('goals',x.id)+'</div>')+'</article>').join('');
+    return '<section class="kb-cot"><h3>'+tt+'<span>'+ds.length+'</span></h3>'+
+      (the||'<p class="empty">Trống</p>')+'</section>';
+  }).join('');
+  return panel('Kế hoạch 90 ngày '+khoangQuy().nhan+' · Bảng','Theo trạng thái',
+    addButton('goals','Tạo Mục tiêu'),'<div class="kb">'+cot+'</div>');
+}
+function timelineMucTieu() {
+  const k = khoangQuy();
+  const ds = data().goals;
+  const coNgay = ds.filter(x => x.start && x.due && ngayUTC(x.due) >= ngayUTC(x.start));
+  const thieu = ds.filter(x => !coNgay.includes(x));
+  const thang = [0,1,2].map(i => {
+    const d = new Date(k.dau); d.setUTCMonth(d.getUTCMonth()+i);
+    const so = new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();
+    return '<span style="flex:'+so+'">Tháng '+(d.getUTCMonth()+1)+'</span>';
+  }).join('');
+  const dong = coNgay.map(x => {
+    const a = Math.max(ngayUTC(x.start), k.dau), b = Math.min(ngayUTC(x.due), k.cuoi);
+    const trai = (a - k.dau)/86400000 / k.songay * 100;
+    const rong = Math.max(((b - a)/86400000 + 1) / k.songay * 100, 2);
+    const mau = x.status==='Hoàn thành' ? 'tl-xong' : x.status==='Cần xử lý' ? 'tl-cham' : 'tl-dung';
+    return '<div class="tl-dong"><div class="tl-ten"><strong>'+label(x.title)+'</strong>'+
+      '<small>'+label(x.owner||'Chưa có người')+'</small></div>'+
+      '<div class="tl-rai"><span class="tl-thanh '+mau+'" style="left:'+trai.toFixed(2)+'%;width:'+rong.toFixed(2)+'%" '+
+      'title="'+label(dateText(x.start)+' → '+dateText(x.due))+'">'+label(dateText(x.due))+'</span></div></div>';
+  }).join('');
+  const canh = thieu.length
+    ? '<p class="vd-canh"><strong>'+thieu.length+' mục tiêu chưa có đủ Ngày bắt đầu và Hạn</strong> nên chưa lên được Timeline: '+
+      label(thieu.map(x=>x.title).join(' · '))+'. Mở từng mục tiêu điền ngày là hiện ngay.</p>'
+    : '';
+  return panel('Kế hoạch 90 ngày '+k.nhan+' · Timeline',
+    'Từ '+dateText(new Date(k.dau).toISOString().slice(0,10))+' đến '+dateText(new Date(k.cuoi).toISOString().slice(0,10)),
+    addButton('goals','Tạo Mục tiêu'),
+    '<div class="tl">'+(coNgay.length?'<div class="tl-thang"><span class="tl-ten"></span><span class="tl-rai">'+thang+'</span></div>'+dong:'')+
+    (coNgay.length?'':'<p class="empty">Chưa mục tiêu nào có Ngày bắt đầu và Hạn.</p>')+'</div>'+canh);
+}
+function soDoCayMucTieu() {
+  const ds = data().goals;
+  const con = ten => ds.filter(x => chaCuaMucTieu(x).toLowerCase() === ten.toLowerCase());
+  const ten = new Set(ds.map(x=>gonTen(x.title).toLowerCase()));
+  const goc = ds.filter(x => !chaCuaMucTieu(x) || !ten.has(chaCuaMucTieu(x).toLowerCase()));
+  const nut = (x,sau=0) => {
+    if (sau > 4) return '';
+    const mau = x.status==='Hoàn thành' ? 'good' : x.status==='Cần xử lý' ? 'warn' : 'neutral';
+    return '<li><div class="cay-nut"><strong>'+label(x.title)+'</strong>'+
+      '<small>'+label(x.owner||'Chưa có người phụ trách')+'</small>'+
+      pill(label(x.status||'Đúng tiến độ'),mau)+editButton('goals',x.id)+'</div>'+
+      (con(x.title).length ? '<ul>'+con(x.title).map(y=>nut(y,sau+1)).join('')+'</ul>' : '')+'</li>';
+  };
+  return panel('Kế hoạch 90 ngày '+khoangQuy().nhan+' · Sơ đồ cây',
+    'Mục tiêu gốc → mục tiêu thành phần (khai ở ô "Thuộc mục tiêu cấp trên")',
+    addButton('goals','Tạo Mục tiêu'),
+    '<div class="cay">'+(goc.length?'<ul>'+goc.map(x=>nut(x)).join('')+'</ul>':'<p class="empty">Chưa có mục tiêu nào.</p>')+'</div>');
+}
 /* Simplamo cho xem Danh sách hoặc Kanban ở bước Danh sách Hành động.
    Kanban ở đây là chế độ XEM theo trạng thái: thao tác trạng thái và
    ghi lên app PHI LONG GROUP vẫn làm ở chế độ Danh sách. */
@@ -559,12 +644,23 @@ function contentFor(key) {
       return actionsGuide()+'<div class="vd-tabs" role="group" aria-label="Cách xem hành động">'+tab+'</div>'+
         (xemHanhDong==='Kanban' ? kanbanHanhDong() : tasksPanel(false));
     }
-    case 'goals':
-      return goalsGuide()+rowsPanel(key,period().goal,'Rà soát tiến độ từng cam kết','Thêm mục tiêu',item=>
-        '<div class="row"><div class="row-text"><strong>'+label(item.title)+'</strong><small>'+label(item.owner)+'</small>'+
+    case 'goals': {
+      const tab = KIEU_XEM_MUC_TIEU.map(x=>'<button type="button" class="vd-tab'+
+        (xemMucTieu===x?' vd-tab-chon':'')+'" data-action="xem-muc-tieu" data-key="'+x+'" aria-pressed="'+
+        (xemMucTieu===x)+'">'+x+'</button>').join('');
+      const thanh = '<div class="vd-tabs" role="group" aria-label="Kiểu xem mục tiêu">'+
+        '<span class="vd-chip-ky">'+khoangQuy().nhan+'</span>'+tab+'</div>';
+      if (xemMucTieu==='Bảng')     return goalsGuide()+thanh+bangMucTieu();
+      if (xemMucTieu==='Timeline') return goalsGuide()+thanh+timelineMucTieu();
+      if (xemMucTieu==='Sơ đồ cây')return goalsGuide()+thanh+soDoCayMucTieu();
+      return goalsGuide()+thanh+rowsPanel(key,period().goal,'Rà soát tiến độ từng cam kết','Tạo Mục tiêu',item=>
+        '<div class="row"><div class="row-text"><strong>'+label(item.title)+'</strong><small>'+
+        label([item.owner,chaCuaMucTieu(item)?'thuộc: '+chaCuaMucTieu(item):'',item.due?'hạn '+dateText(item.due):'']
+          .filter(Boolean).join(' · '))+'</small>'+
         (item.milestones?'<small class="milestone">'+label(item.milestones)+'</small>':'')+'</div>'+
         pill(label(item.status),item.status==='Cần xử lý'?'warn':'good')+editButton(key,item.id)+
         (item.status==='Hoàn thành'?'':workflowButton('raise-goal',item.id,'Đưa vào Vấn đề'))+'</div>');
+    }
     case 'issues': {
       const issues = data().issues.filter(item=>kyHanVanDe(item)===tabVanDe).sort((a,b)=>Number(a.solved)-Number(b.solved)||['Cao','Vừa','Thấp'].indexOf(a.priority)-['Cao','Vừa','Thấp'].indexOf(b.priority));
       const list = issues.map((item,index)=>'<div class="row"><div class="row-text"><strong>'+label(item.title)+'</strong><small>'+label([item.branch,item.solution||'Chưa chốt hành động'].filter(Boolean).join(' · '))+'</small></div>'+
@@ -809,7 +905,9 @@ const fieldsByKey = {
     numberField('actual','Kết quả'),numberField('target','Chỉ tiêu'),areaField('reason','Ghi nhận thành tích')],
   news:[textField('title','Nội dung phản hồi',true),selectField('sentiment','Tính chất',['Tích cực','Tiêu cực']),selectField('source','Nguồn phản hồi',['Khách hàng','Nội bộ']),textField('owner','Người chia sẻ hoặc nguồn cụ thể')],
   kpis:[textField('title','Tên chỉ số',true),textField('owner','Người phụ trách',true),selectField('unit','Đơn vị',['xe','lượt','%','triệu đ','khách','lốp','phiếu','đơn']),numberField('target','Chỉ tiêu'),numberField('actual','Thực tế')],
-  goals:[...mainFields,selectField('status','Trạng thái',['Đúng tiến độ','Cần xử lý','Hoàn thành']),areaField('milestones','Tiến độ cột mốc')],
+  goals:[...mainFields,selectField('status','Trạng thái',['Đúng tiến độ','Cần xử lý','Hoàn thành']),
+    {name:'start',title:'Ngày bắt đầu',type:'date'},{name:'due',title:'Hạn hoàn thành',type:'date'},
+    areaField('milestones','Tiến độ cột mốc')],
   tasks:[...mainFields,{name:'date',title:'Hạn hoàn thành',type:'date'},selectField('status','Trạng thái',TRANG_THAI_VIEC)],
   issues:[textField('title','Vấn đề',true),selectField('han','Kỳ hạn',KY_HAN_VAN_DE),textField('owner','Người phụ trách'),selectField('priority','Mức ưu tiên',['Cao','Vừa','Thấp']),areaField('cause','Xác định nguyên nhân'),areaField('discussion','Ghi nhận thảo luận'),areaField('solution','Hành động đã chốt'),selectField('solved','Trạng thái',['Đang mở',TRANG_THAI_CHOT,'Đã xử lý'])],
 };
@@ -835,6 +933,12 @@ function openEditor(key,id,initial={},kpiBranch) {
   const fields = [...fieldsByKey[key]];
   if (isJoint() && ['tasks','issues'].includes(key)) {
     fields.splice(1,0,selectField('branch','Chi nhánh phụ trách',['Tất cả chi nhánh',...branchNames]));
+  }
+  /* Sơ đồ cây cần biết mục tiêu nào thuộc mục tiêu nào. Danh sách cha
+     dựng ngay lúc mở form (bỏ chính nó ra để không tự làm cha mình). */
+  if (key==='goals') {
+    const cha = data().goals.filter(x=>x.id!==id && gonTen(x.title)).map(x=>x.title);
+    fields.splice(2,0,selectField('parent','Thuộc mục tiêu cấp trên',[KHONG_CHA,...cha]));
   }
   if (isJoint() && key==='awards') fields.splice(1,0,{...selectField('branch','Chi nhánh',branchNames),required:true});
   if (isJoint() && key==='kpis' && !id) {
@@ -1118,6 +1222,10 @@ document.addEventListener('click',event=>{
       message('Đã rời cuộc họp. Buổi họp vẫn đang mở — bấm Tiếp tục họp để vào lại.');
       break;
     }
+    case 'xem-muc-tieu':
+      xemMucTieu = key;
+      render();
+      break;
     case 'xem-hanh-dong':
       xemHanhDong = key;
       render();
