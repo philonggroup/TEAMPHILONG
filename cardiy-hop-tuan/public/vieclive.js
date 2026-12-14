@@ -15,8 +15,14 @@
 {
   const FILE = '1zYikNTqsKFnqOBPxarg2RJk4yaTEZjp3mez74pfRJsI';   /* PHI LONG_GROUP */
   const GID  = '157455132';                                      /* CONG_VIEC */
+  /* Bảng chấm ý thức công việc — chính là bảng đứng sau view _CHAM_Y_THUC
+     của app PHI LONG GROUP (Tracy gửi link 14/12/2026). Tên view và tên
+     bảng khác nhau nên ghi rõ ở đây để sau không ai phải dò lại. */
+  const GID_CHAM = '1760252991';                                 /* DANH_GIA_LOG */
+  const NGUONG_DAT = 70;   /* dưới mức này là vấn đề đang mở, phải đưa ra IDS */
   const APP  = 'https://www.appsheet.com/start/866c1f09-779a-48ca-9b1c-094d9c81fef8';
   const APP_VIEW = APP + '#appName=PHILONGGROUP-171475980&view=_CONG_VIEC';
+  const APP_CHAM = APP + '#appName=PHILONGGROUP-171475980&view=_CHAM_Y_THUC';
   /* Màn "Việc cần làm" bên app = lát cắt _CV_CHUA_LAM (việc chưa làm) */
   const APP_CHUA_LAM = APP + '#appName=PHILONGGROUP-171475980&view=_CV_CHUA_LAM';
   const MA_CN = ['CN1','CN2','CN3'];
@@ -103,13 +109,14 @@
     return i < 0 ? '' : branchNames[i];
   };
 
-  async function layCsv() {
+  async function layCsv(gid) {
+    const g = gid || GID;
     const t = Date.now();
     const goc = 'https://docs.google.com/spreadsheets/d/' + FILE + '/';
     const duong = [
-      goc + 'gviz/tq?tqx=out:csv&gid=' + GID + '&_=' + t,
-      goc + 'export?format=csv&gid=' + GID + '&_=' + (t+1),
-      'https://docs.google.com/spreadsheets/u/0/d/' + FILE + '/gviz/tq?tqx=out:csv&gid=' + GID + '&_=' + (t+2),
+      goc + 'gviz/tq?tqx=out:csv&gid=' + g + '&_=' + t,
+      goc + 'export?format=csv&gid=' + g + '&_=' + (t+1),
+      'https://docs.google.com/spreadsheets/u/0/d/' + FILE + '/gviz/tq?tqx=out:csv&gid=' + g + '&_=' + (t+2),
     ];
     let cuoi = '';
     for (const url of duong) {
@@ -517,6 +524,7 @@
   /* ---------- vòng đọc lại ---------- */
   async function lamMoi(hienThi) {
     await doc();
+    await docCham();
     nhapVaoApp();
     save();
     if (hienThi !== false) render();
@@ -710,8 +718,72 @@
       'Chưa có việc nào xong trong 30 ngày thì bỏ thước đúng hạn, chia lại 60/40.</p>');
   }
 
+  /* ════════════════════════════════════════════════════════════════
+     CHẤM Ý THỨC CÔNG VIỆC → VẤN ĐỀ NGẮN HẠN (Tracy chốt 14/12/2026)
+     Nguồn: bảng DANH_GIA_LOG trong file PHI LONG_GROUP — đúng bảng mà
+     view _CHAM_Y_THUC của app PHI LONG GROUP đang hiện.
+     Mỗi lần chấm dưới NGUONG_DAT là một vấn đề đang mở của chi nhánh
+     đó: đưa thẳng vào danh sách Ngắn hạn để họp IDS, không chờ ai gõ
+     tay lại. Chấm đạt thì không tính là vấn đề.
+     ════════════════════════════════════════════════════════════════ */
+  let cham = null, loiCham = '';
+  async function docCham() {
+    try {
+      const b = tachCsv(await layCsv(GID_CHAM));
+      if (!b.length) { cham = []; return; }
+      const de = b[0].map(hoa);
+      const c = ten => de.indexOf(hoa(ten));
+      const cNgay = c('ngay'), cCN = c('chi_nhanh'), cTen = c('ho_va_ten'),
+            cViTri = c('vi_tri_danh_gia'), cDiem = c('diem_dat'),
+            cGhi = c('ghi_chu'), cKy = c('ky'), cId = c('id');
+      const ra = [];
+      for (let i = 1; i < b.length; i++) {
+        const d = b[i];
+        if (!d || !gon(d[cId]) || !gon(d[cTen])) continue;   /* bỏ dòng trống xen giữa */
+        const diem = Number(gon(d[cDiem]).replace(/[^\d.-]/g,''));
+        ra.push({
+          id: gon(d[cId]), ky: gon(d[cKy]), ngay: tachNgay(d[cNgay]).ngay,
+          ma: hoa(d[cCN]).replace(/\s+/g,''), ten: gon(d[cTen]),
+          viTri: gon(d[cViTri]), ghiChu: gon(d[cGhi]),
+          diem: Number.isFinite(diem) ? diem : null,
+        });
+      }
+      cham = ra;
+      loiCham = '';
+    } catch (e) { loiCham = String(e.message || e); if (!cham) cham = []; }
+  }
+  /* Chỉ những lần chấm chưa đạt mới là vấn đề đang mở. */
+  const chamMo = () => (cham || []).filter(v => v.diem !== null && v.diem < NGUONG_DAT);
+  function bangChamMo() {
+    if (loiCham) return '<p class="sheet-error"><strong>CHƯA ĐỌC ĐƯỢC CHẤM Ý THỨC</strong> · ' + label(loiCham) + '</p>';
+    if (!cham) return '<p class="empty">Đang đọc live bảng chấm ý thức…</p>';
+    const mo = chamMo().slice().sort((a,b) => (a.diem - b.diem) || (b.ngay || '').localeCompare(a.ngay || ''));
+    if (!mo.length) return '<p class="empty">Không có lần chấm ý thức nào dưới ' + NGUONG_DAT + ' điểm.</p>';
+    return mo.map(v => {
+      const ngay = v.ngay ? v.ngay.split('-').reverse().join('/') : '—';
+      const noi = v.ghiChu && v.ghiChu.replace(/[0-9️⃣\s]/g,'').length > 3
+        ? v.ghiChu : 'Chưa ghi diễn giải 4 bước — người chấm phải bổ sung.';
+      return '<div class="row"><div class="row-text"><strong>' + label(v.ten) +
+        (v.viTri ? ' · ' + label(v.viTri) : '') + '</strong><small>' +
+        label([nhanCN(v.ma) || v.ma, ngay, noi.slice(0,120)].filter(Boolean).join(' · ')) +
+        '</small></div><span class="priority">' + v.diem + ' điểm</span>' +
+        pill(v.diem < 50 ? 'Báo động' : 'Chưa đạt', v.diem < 50 ? 'miss' : 'warn') + '</div>';
+    }).join('');
+  }
+  function panelChamMo() {
+    const tt = docLuc ? docLuc.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}) : '—';
+    return panel('Chấm ý thức chưa đạt · cần xử lý qua IDS',
+      'Từ bảng DANH_GIA_LOG — view CHẤM Ý THỨC của app PHI LONG GROUP · dưới ' +
+      NGUONG_DAT + ' điểm · đọc lúc ' + tt,
+      '<a class="button secondary" href="' + APP_CHAM + '" target="_blank" rel="noopener">Mở view CHẤM Ý THỨC</a>',
+      '<div class="list">' + bangChamMo() + '</div>');
+  }
+
   window.CARDIY_VIEC_LIVE = {
     doc: () => lamMoi(),
+    panelChamMo,
+    demChamMo: () => chamMo().length,
+    danhSachCham: () => cham,
     demChuaLenApp,
     dayTatCa,
     danhSach: () => ds,

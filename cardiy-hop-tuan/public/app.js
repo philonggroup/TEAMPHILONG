@@ -698,7 +698,12 @@ function contentFor(key) {
          thiếu người, thiếu hạn chính là vấn đề, không cần ai gõ tay vào. */
       const yThuc = (window.CARDIY_VIEC_LIVE && window.CARDIY_VIEC_LIVE.bangYThuc)
         ? window.CARDIY_VIEC_LIVE.bangYThuc() : '';
-      return issuesGuide()+yThuc+'<div class="vd-tabs" role="group" aria-label="Kỳ hạn vấn đề">'+tab+'</div>'+
+      /* Chấm ý thức chưa đạt CHÍNH LÀ vấn đề ngắn hạn — đọc live từ
+         DANH_GIA_LOG, nằm ngay trên danh sách gõ tay. Chỉ hiện ở tab
+         Ngắn hạn: việc chấm là chuyện của tuần này, không phải dài hạn. */
+      const chamMo = (tabVanDe==='Ngắn hạn' && window.CARDIY_VIEC_LIVE && window.CARDIY_VIEC_LIVE.panelChamMo)
+        ? window.CARDIY_VIEC_LIVE.panelChamMo() : '';
+      return issuesGuide()+yThuc+'<div class="vd-tabs" role="group" aria-label="Kỳ hạn vấn đề">'+tab+'</div>'+chamMo+
         panel('Danh sách vấn đề · '+tabVanDe,'Xác định · Thảo luận · Giải quyết (IDS)',addButton(key,'Tạo Vấn đề'),
           '<div class="list">'+(list||'<p class="empty">Chưa có vấn đề '+tabVanDe.toLowerCase()+' nào.</p>')+'</div>');
     }
@@ -767,7 +772,13 @@ function overview() {
   const metrics = isJoint() ? jointStats() : state.period==='week' ? [
     ['money','Doanh thu tuần',getMetric('Doanh thu tuần')],['car','Xe tiếp nhận',getMetric('Xe tiếp nhận')],['safety','Kiểm tra an toàn',getMetric('Xe có phiếu kiểm tra an toàn')],
   ].filter(([, ,kpi])=>kpi).map(([symbol,title,kpi])=>stat(symbol,title,showNumber(kpi.actual,kpi.unit),'Mục tiêu '+showNumber(kpi.target,kpi.unit))).join('') : '';
-  const open = d.issues.filter(item=>!item.solved).length;
+  /* "Vấn đề đang mở" = vấn đề gõ tay chưa xử lý CỘNG các lần chấm ý thức
+     chưa đạt, đọc live từ DANH_GIA_LOG. Trước đây chỉ đếm vấn đề gõ tay
+     nên ô này đứng ở 0 trong khi chi nhánh vẫn có người bị chấm dưới
+     chuẩn — nhìn vào tưởng sạch việc. */
+  const open = d.issues.filter(item=>!item.solved).length +
+    (window.CARDIY_VIEC_LIVE && window.CARDIY_VIEC_LIVE.demChamMo
+      ? window.CARDIY_VIEC_LIVE.demChamMo() : 0);
   return '<section class="hero"><div><p class="eyebrow">PHÒNG ĐIỀU HÀNH · '+label(branchSelect.value)+'</p><h1>'+meetingTitle()+'</h1><div class="hero-meta"><span>'+icon('calendar')+periodDate(d.session?.date||today())+'</span><span>'+icon('clock')+meetingMinutes()+' phút</span>'+pill(active?'Đang diễn ra':d.session?.endedAt?'Đã kết thúc':'Sẵn sàng họp',active?'good':'neutral')+'</div></div><div class="hero-actions session-actions"><button class="button yellow" data-action="start">'+icon('play')+(active?'Tiếp tục họp':d.session?.endedAt?'Bắt đầu buổi mới':isJoint()?'Bắt đầu họp chung':'Bắt đầu cuộc họp')+'</button>'+nutKetThuc()+nutBuoiMoi()+'</div></section>'+
     weeklyHandover()+'<div class="stats">'+(metrics||stat('chart','KPI đạt',d.kpis.filter(kpi=>kpi.actual>=kpi.target).length+' / '+d.kpis.length,'Chỉ số '+periodName()))+stat('issue','Vấn đề đang mở',open,'Cần xử lý qua IDS')+'</div>'+(isJoint()?'<div class="wide-panel">'+comparisonPanel()+'</div>':'')+'<div class="dashboard"><div class="column">'+(isJoint()?'':kpiPanel(true))+tasksPanel(true)+(isJoint()?branchSummary():'')+'</div></div>';
 }
