@@ -43,6 +43,29 @@ const toast = document.querySelector('#toast');
 const localDate = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'});
 const fmt = new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2});
 const today = () => localDate.format(new Date());
+/* ════════════════════════════════════════════════════════════════
+   TUẦN CỦA THÁNG — Tracy chốt 14/12/2026: tuần mở bằng THỨ HAI, đếm
+   trong phạm vi tháng. Tháng 12/2026: T1 01–06 · T2 07–13 · T3 14–20 ·
+   T4 21–27 · T5 28–31. Tuần đầu và tuần cuối cắt về trong tháng.
+   Trước đây màn hình gọi theo tuần ISO của năm ("Tuần 51/2026"), không
+   ai trong xưởng đối chiếu được với lịch treo tường.
+   Đây là NGUỒN DUY NHẤT để đánh số tuần, các file khác gọi vào đây.
+   ════════════════════════════════════════════════════════════════ */
+function tuanThang(iso) {
+  const ngay = iso || today();
+  const d = new Date(ngay + 'T00:00:00Z');
+  const dau = new Date(ngay.slice(0,8) + '01T00:00:00Z');
+  const lui = x => (x.getUTCDay() + 6) % 7;                 /* thứ hai = 0 */
+  const tu = new Date(d.getTime() - lui(d) * 86400000);
+  const tuDau = new Date(dau.getTime() - lui(dau) * 86400000);
+  const so = Math.round((tu - tuDau) / (7 * 86400000)) + 1;
+  const cuoiThg = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0));
+  const den = new Date(tu.getTime() + 6 * 86400000);
+  const hai = n => String(n).padStart(2,'0');
+  const ra = x => hai(x.getUTCDate()) + '/' + hai(x.getUTCMonth() + 1);
+  return {so: so, thang: d.getUTCMonth() + 1, nam: d.getUTCFullYear(),
+    tu: ra(tu < dau ? dau : tu), den: ra(den > cuoiThg ? cuoiThg : den)};
+}
 const dateText = value => value ? value.split('-').reverse().join('/') : 'Chưa đặt hạn';
 const uid = () => crypto.randomUUID();
 const record = data => ({id:uid(),...data});
@@ -120,11 +143,8 @@ function periodDate(date, kind=state.period) {
   if (kind==='quarter') return 'Quý '+Math.ceil(month/3)+'/'+year;
   if (kind==='month') return 'Tháng '+month+'/'+year;
 
-  const thursday = new Date(Date.UTC(year,month-1,day));
-  thursday.setUTCDate(thursday.getUTCDate()+4-(thursday.getUTCDay()||7));
-  const weekYear = thursday.getUTCFullYear();
-  const week = Math.ceil(((thursday-Date.UTC(weekYear,0,1))/86400000+1)/7);
-  return 'Tuần '+week+'/'+weekYear;
+  const t = tuanThang(date);
+  return 'Tuần '+t.so+' tháng '+t.thang+' · '+t.tu+'–'+t.den;
 }
 function blankMeetingData() {
   return {kpis:[],goals:[],good:[],news:[],tasks:[],issues:[],notes:'',rating:0,session:null,history:[]};

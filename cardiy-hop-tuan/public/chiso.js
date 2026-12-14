@@ -146,10 +146,29 @@
     return Number.isFinite(n) ? n : null;
   }
   /* T1 01–07 · T2 08–14 · T3 15–21 · T4 22–28 · T5 29–hết */
+  /* CỘT TUẦN CỦA SHEET NGUỒN — khối 7 ngày tính từ ngày 1 của tháng.
+     Đây KHÔNG phải tuần lịch: tab BÁO CÁO KPI NGÀY ghi rõ
+     "TUẦN 1 · 01–07" · "TUẦN 2 · 08–14" · "TUẦN 3 · 15–21".
+     Giữ nguyên vì nó quyết định đọc cột nào, đổi là lệch số. */
   function soTuan() {
     const ngay = Number(today().slice(8,10));
     return Math.min(5, Math.floor((ngay - 1) / 7) + 1);
   }
+  const ngayTuanNguon = n => {
+    const cuoi = Number(today().slice(8,10)) <= 0 ? 31 : new Date(Date.UTC(
+      Number(today().slice(0,4)), Number(today().slice(5,7)), 0)).getUTCDate();
+    return {tu: (n-1)*7 + 1, den: Math.min(n*7, cuoi)};
+  };
+  /* ────────────────────────────────────────────────────────────────
+     TUẦN LỊCH — Tracy chốt 14/12/2026: tuần mở bằng THỨ HAI.
+     Tháng 12/2026: T1 01–06 · T2 07–13 · T3 14–20 · T4 21–27 · T5 28–31.
+     Cách cũ (khối 7 ngày từ ngày 1) gọi 14/12 là "tuần 2" — lệch một
+     tuần so với lịch treo tường, nên trong họp gọi tên tuần là cãi nhau.
+     Tuần đầu và tuần cuối cắt về trong tháng, đúng như hình đã chốt.
+     ──────────────────────────────────────────────────────────────── */
+  /* Dùng chung hàm tuanThang() khai báo một lần trong app.js — hai bản
+     sao của cùng một luật đánh số tuần sớm muộn cũng lệch nhau. */
+  const tuanLich = iso => tuanThang(iso);
   const cotTuan = n => ({kpi: 5 + (n-1)*3, thuc: 6 + (n-1)*3});   /* 0-based */
   /* Cột tháng: sau 5 tuần × 3 cột là KPI THÁNG (20) · % ĐẠT THÁNG (21) ·
      THỰC ĐẠT THÁNG (22). Phải đếm theo vị trí vì gviz KHÔNG trả nhãn tiêu
@@ -337,7 +356,22 @@
     if (state.period === 'month') return 'tháng ' + Number(today().slice(5,7));
     if (state.period === 'quarter') return 'quý 4 · từ TỔNG HỢP 6T của 3 chi nhánh';
     if (state.period === 'year') return '6 tháng cuối năm · từ TỔNG HỢP 6T của 3 chi nhánh';
-    return 'tuần ' + soTuan() + ' tháng ' + Number(today().slice(5,7));
+    const t = tuanLich();
+    return 'tuần ' + t.so + ' · ' + t.tu + '–' + t.den;
+  }
+  /* Tuần lịch và cột tuần của sheet gần như luôn lệch nhau. Nói thẳng ra,
+     vì bảng đang mang nhãn "tuần 3" mà số lại là của cột TUẦN 2. */
+  function lechTuan() {
+    const t = tuanLich(), n = soTuan(), r = ngayTuanNguon(n);
+    const hai = x => String(x).padStart(2,'0');
+    const thang = today().slice(5,7);
+    const nguon = hai(r.tu) + '/' + thang + '–' + hai(r.den) + '/' + thang;
+    if (t.tu === nguon.split('–')[0] && t.den === nguon.split('–')[1]) return '';
+    return '<p class="vd-canh"><strong>Tuần lịch ' + t.so + ' là ' + t.tu + '–' + t.den +
+      ', nhưng nguồn chỉ có cột TUẦN ' + n + ' (' + nguon + ').</strong> ' +
+      'Số dưới đây là của cột TUẦN ' + n + ' — dùng để so xu hướng thì được, ' +
+      'đừng đọc thành kết quả của tuần lịch ' + t.so + '. Muốn khớp hẳn thì phải ' +
+      'đổi mốc tuần trong 3 file BÁO CÁO KPI NGÀY sang thứ Hai.</p>';
   }
   /* Nguồn chỉ số dẫn dắt chỉ có cột TUẦN và THÁNG. Chọn kỳ theo ngày thì
      phải nói thẳng là bảng này KHÔNG theo kỳ đó, chứ không im lặng hiện
@@ -346,7 +380,7 @@
     const k = window.CARDIY_KY ? window.CARDIY_KY.khoang() : null;
     if (!k || !k.theoNgay) return '';
     return '<p class="vd-canh"><strong>Kỳ "' + label(k.nhan) + '" chưa có nguồn cho chỉ số dẫn dắt.</strong> ' +
-      'Nguồn chỉ có cột theo TUẦN và THÁNG — bảng dưới đang hiện số tuần ' + soTuan() +
+      'Nguồn chỉ có cột theo TUẦN và THÁNG — bảng dưới đang hiện số cột TUẦN ' + soTuan() +
       '. Chỉ số kết quả và bảng vàng thì theo đúng kỳ đã chọn.</p>';
   }
   function thanhChiSo() {
@@ -369,7 +403,10 @@
       ? ' · <span class="pill ' + (demUT() > TOI_DA_UT ? 'miss' : 'good') + '">★ ' + demUT() +
         ' chỉ số ưu tiên</span>' + (demUT() > TOI_DA_UT ? ' <small>4DX chỉ cho tối đa ' + TOI_DA_UT + '</small>' : '')
       : '';
-    return canhKyNgay() + '<p class="viec-live"><span class="pill good">LIVE</span> Chỉ số dẫn dắt · ' + nhanKy() +
+    /* Bảng tuần nào cũng phải kèm lời cảnh báo lệch mốc tuần — kể cả khi
+       kỳ đang chọn đã là tuần, vì cột nguồn vẫn là khối 7 ngày. */
+    const canhTuan = ['month','quarter','year'].includes(state.period) ? '' : lechTuan();
+    return canhKyNgay() + canhTuan + '<p class="viec-live"><span class="pill good">LIVE</span> Chỉ số dẫn dắt · ' + nhanKy() +
       ' · đọc lúc ' + gio + ' · <strong>' + hien + '</strong>/' + CHI_SO.length +
       ' chỉ số × 3 chi nhánh · <button class="button secondary" type="button" data-action="chiso-live">Đọc lại</button>' +
       ' <button class="button secondary" type="button" data-action="chiso-chon">Chọn chỉ số · 4DX</button>' +
