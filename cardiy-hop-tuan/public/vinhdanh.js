@@ -354,11 +354,37 @@
       ? '<p class="vd-canh">Nguồn KPI mới có ' + thangCo.length + ' tháng (' + label(thangCo.join(', ')) +
         '), nhưng kỳ này cần ' + canThang + ' tháng. Số đang hiện là phần đã có — <strong>chưa đủ để chốt giải kỳ này</strong>.</p>'
       : '';
-    const rong = trong ? '<p class="vd-canh">Kỳ này chưa có dòng KPI nào. Chưa tới kỳ, hoặc chi nhánh chưa nhập số.</p>' : '';
+    const rong = trong ? '<p class="vd-canh">Kỳ này chưa có dòng KPI nào.</p>' + nguonDenNgay() : '';
     return '<p class="viec-live"><span class="pill good">LIVE</span> KPI 3 chi nhánh · ' + label(k.nhan) +
       ' · đọc lúc ' + gio + ' · <strong>' + dong.length + '</strong> dòng nguồn · ' +
       '<button class="button secondary" type="button" data-action="vd-live">Đọc lại</button></p>' + thieuThang + rong;
   }
+  /* ────────────────────────────────────────────────────────────────
+     NGUỒN KPI ĐANG CÓ SỐ ĐẾN NGÀY NÀO — THEO TỪNG CHI NHÁNH
+     Tracy 14/12/2026: mở Vinh danh ở kỳ "hôm qua" thấy trắng bảng và
+     tưởng app không lấy được KPI nhân sự. Thực ra số khớp 100% với
+     màn "KPI của tôi" — chỉ là KPI_LOG mới chạy tới ngày 10/12, còn
+     kỳ đang chọn là 13/12. Câu "chưa tới kỳ hoặc chi nhánh chưa nhập"
+     không đủ: phải chỉ đích danh chi nhánh nào tắc và tắc mấy ngày,
+     để trong họp là biết ngay gọi ai.
+     ──────────────────────────────────────────────────────────────── */
+  function nguonDenNgay() {
+    if (!dong || !dong.length) return '';
+    const nay = today();
+    const cuoi = {};
+    for (const d of dong) if (d.ngay && (!cuoi[d.cn] || d.ngay > cuoi[d.cn])) cuoi[d.cn] = d.ngay;
+    const soNgay = iso => Math.max(0, Math.round(
+      (Date.parse(nay + 'T00:00:00Z') - Date.parse(iso + 'T00:00:00Z')) / 86400000));
+    const doc = CN.map(cn => {
+      if (!cuoi[cn]) return label(cn) + ': chưa có dòng nào';
+      const tre = soNgay(cuoi[cn]);
+      const ngay = cuoi[cn].split('-').reverse().join('/');
+      return label(cn) + ': đến ' + ngay + (tre > 1 ? ' <strong>(thiếu ' + (tre - 1) + ' ngày)</strong>' : '');
+    }).join(' · ');
+    return '<p class="viec-live">Nguồn KPI đang có số — ' + doc +
+      '. Thiếu ngày thì chi nhánh đó chưa nhập, hoặc bảng KPI chưa chạy lại.</p>';
+  }
+
   /* Tracy chốt 24/11/2026: màn Vinh danh phải có nút chọn chi nhánh và
      hệ thống ngay tại chỗ, dùng lại đúng nút của app nên chọn ở đây thì
      cả app đổi theo, không lệch bàn. */
@@ -382,7 +408,7 @@
     const kd = GIAI.filter(g => g.khoi === 'KINH DOANH').map(g => theGiai(g,k,sot)).join('');
     const kt = GIAI.filter(g => g.khoi === 'KỸ THUẬT VIÊN').map(g => theGiai(g,k,sot)).join('');
     const trong = !kd && !kt
-      ? '<p class="vd-canh"><strong>Kỳ này chưa có số nào.</strong> Chưa tới kỳ, hoặc chi nhánh chưa nhập.</p>' : '';
+      ? '<p class="vd-canh"><strong>Kỳ này chưa có số nào.</strong></p>' + nguonDenNgay() : '';
     const chuaCham = sot.length
       ? '<details class="vd-sot"><summary>' + sot.length + ' ô chưa chấm được — xem lý do</summary><ul>' +
         sot.map(x => '<li>' + label(x) + '</li>').join('') + '</ul></details>' : '';
