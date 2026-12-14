@@ -5,19 +5,42 @@
    số dẫn dắt chuẩn, thực tế / chỉ tiêu theo từng chi nhánh — không
    dùng số mẫu nữa.
 
-   Nguồn : 3 tab "CHỈ SỐ DẪN DẮT CN1 / CN2 / CN3 -THÁNG {tháng}" trong
-           Sheet "CARDIY Họp nhanh — Nguồn dữ liệu chuẩn".
-           Đọc thẳng CSV nên không phụ thuộc Apps Script.
+   Nguồn : tab " BÁO CÁO KPI NGÀY T{tháng}" trong CHÍNH workbook hệ
+           thống chuẩn của từng chi nhánh — CN1 / CN2 / CN3 mỗi chi
+           nhánh một file riêng. Đọc thẳng CSV nên không phụ thuộc
+           Apps Script.
+
+   Tracy chốt 14/12/2026 — SỬA LỖI LẤY SAI NGUỒN THEO CHI NHÁNH:
+   trước bản này app đọc 3 tab "CHỈ SỐ DẪN DẮT CNx -THÁNG {tháng}"
+   trong Sheet CARDIY. Ba tab đó là SỐ DÁN CỨNG, không còn công thức
+   kéo live, nên sinh 2 lỗi nặng cùng lúc:
+     · tab CN3 là bản sao y nguyên của tab CN1 — CN3 hiện số của CN1;
+     · số dừng ở ngày 06/12 (tuần 1), cột tuần 2 rỗng nên mọi chỉ số
+       thực đạt về 0 dù chi nhánh vẫn đang chạy.
+   Bỏ hẳn lớp trung gian đó, đọc thẳng workbook chi nhánh: hết đường
+   dán nhầm, số luôn mới. Bố cục cột của tab BÁO CÁO KPI NGÀY trùng
+   khớp cotTuan() / COT_THANG sẵn có nên không phải đổi phép tính.
    Kỳ áp : chỉ kỳ TUẦN. Tuần trong tháng: T1 01–07 · T2 08–14 ·
            T3 15–21 · T4 22–28 · T5 29–hết, đúng quy ước của cầu nối.
    Cột   : KPI tuần n = cột 6+(n-1)*3, thực đạt = cột 7+(n-1)*3.
    ════════════════════════════════════════════════════════════════════ */
 {
-  const FILE = '1Y5G05cBs7kWehsLzqJf5xttSv3hw3kICDoaLc4kFxcU';
+  /* Mỗi chi nhánh MỘT file riêng — đây là chốt chặn đầu tiên chống lẫn
+     số giữa các chi nhánh. Chốt chặn thứ hai nằm ở rutChiSo(): dòng 1
+     của tab phải tự xưng đúng mã chi nhánh, sai là báo đỏ ngay. */
   const TAB = [
-    {ma:'CN1', gid:'1942300199'},
-    {ma:'CN2', gid:'975882268'},
-    {ma:'CN3', gid:'1114642134'},
+    {ma:'CN1', ten:'PHI LONG 1', id:'1b2wcIrwdzgt1Sd67BbUMQTiOe4PFj1ShoSSzqS4x8sc'},
+    {ma:'CN2', ten:'PHI LONG 2', id:'1O8f-5602r5YB23MFHsLN8QZt9BZQOnV3abm8k8Kgn0k'},
+    {ma:'CN3', ten:'PHI LONG 3', id:'1B2eNY8T4iSf0E-UjGOmM30dcxqBOb6VZk1R4A4pXrVc'},
+  ];
+  /* Tên tab lệch khoảng trắng giữa 3 file và đổi theo tháng, nên dò theo
+     mẫu. Giữ nguyên thứ tự: " BÁO CÁO KPI NGÀY T{T}" đứng trước
+     "KPI NGÀY T{T}" vì CN1 có cả hai tab, chỉ tab đầu mới đủ cột tuần. */
+  const MAU_KPI_NGAY = [
+    ' BÁO CÁO KPI NGÀY T{T}', 'BÁO CÁO KPI NGÀY T{T}',
+    '  BÁO CÁO KPI NGÀY T{T}', ' BÁO CÁO  KPI NGÀY T{T}',
+    ' QLCH THUỲ TRÂM - BÁO CÁO  KPI NGÀY T{T} ',
+    'KPI NGÀY T{T}', 'NEW KPI NGÀY T{T}',
   ];
   /* Bộ 8 chỉ số dẫn dắt Tracy chốt, kèm đơn vị hiển thị.
      Tên phải khớp cột CHỈ SỐ trong tab (so sánh sau khi gọn khoảng trắng). */
@@ -45,11 +68,9 @@
      TỔNG HỢP 6T (thực đạt) + CHỈ TIÊU 6T (chỉ tiêu). Không tab nào phải
      nhập tay, không cộng tay — chỉ đọc đúng cột QUÝ 4 / 6 THÁNG.
      Chỉ lấy những dòng CÓ ĐỦ CẶP chỉ tiêu ↔ thực đạt, không tự suy. */
-  const FILE_CN = [
-    {ma:'CN1', id:'1b2wcIrwdzgt1Sd67BbUMQTiOe4PFj1ShoSSzqS4x8sc'},
-    {ma:'CN2', id:'1O8f-5602r5YB23MFHsLN8QZt9BZQOnV3abm8k8Kgn0k'},
-    {ma:'CN3', id:'1B2eNY8T4iSf0E-UjGOmM30dcxqBOb6VZk1R4A4pXrVc'},
-  ];
+  /* Dùng chung đúng một danh sách file với kỳ TUẦN / THÁNG ở trên — hai
+     danh sách song song là mầm của chính lỗi lẫn chi nhánh vừa sửa. */
+  const FILE_CN = TAB;
   const COT_QUY = {th: {quarter: 9, year: 10}, ct: {quarter: 10, year: 11}};
   /* th = dòng trong TỔNG HỢP 6T · ct = dòng trong CHỈ TIÊU 6T */
   const CAP_QUY = [
@@ -187,33 +208,37 @@
     return ra;
   }
 
-  async function docTab(gid) {
-    const t = Date.now();
-    const goc = 'https://docs.google.com/spreadsheets/d/' + FILE + '/';
-    const duong = [
-      goc + 'gviz/tq?tqx=out:csv&gid=' + gid + '&_=' + t,
-      goc + 'export?format=csv&gid=' + gid + '&_=' + (t+1),
-    ];
+  /* Đọc tab BÁO CÁO KPI NGÀY của ĐÚNG workbook một chi nhánh.
+     gviz có thói quen trả về tab ĐẦU TIÊN khi tên tab không khớp, nên
+     không được tin vào mỗi chuyện fetch thành công: phải soi thấy dòng
+     "DOANH THU MỤC TIÊU" mới nhận, sai thì thử mẫu tên kế tiếp. */
+  async function docKpiNgay(id) {
+    const thang = Number(today().slice(5,7));
     let cuoi = '';
-    for (const url of duong) {
+    for (const mau of MAU_KPI_NGAY) {
+      const ten = mau.replace('{T}', thang);
       try {
-        const r = await fetch(url,{cache:'no-store'});
-        if (!r.ok) { cuoi = 'HTTP ' + r.status; continue; }
-        const text = await r.text();
-        if (/^\s*(<html|<!DOCTYPE)/i.test(text)) { cuoi = 'file chưa mở quyền xem bằng link'; continue; }
-        return tachCsv(text);
+        const v = await docTen(id, ten);
+        if (v.some(h => khoa(h[1]).indexOf(khoa('DOANH THU MỤC TIÊU')) === 0)) return {v, tab: ten};
+        cuoi = 'tab "' + ten + '" không có dòng DOANH THU MỤC TIÊU';
       } catch (e) { cuoi = String(e.message || e); }
     }
-    throw new Error(cuoi || 'không gọi được Google Sheets');
+    throw new Error(cuoi || 'không thấy tab BÁO CÁO KPI NGÀY T' + thang);
   }
 
   function rutChiSo(v, ma, cot) {
-    /* Dòng 1 ghi "… THÁNG 11/2026 …" — lệch tháng là số đã cũ, phải báo. */
+    /* Dòng 1 ghi "… THÁNG 11/2026 … CN1 PHI LONG" — soi cả tháng lẫn mã
+       chi nhánh. Lệch tháng là số đã cũ; lệch mã chi nhánh là đang đọc
+       nhầm file của chi nhánh khác, đúng lỗi đã xảy ra ngày 13–14/12. */
     const tieuDe = gon((v[0] || []).join(' '));
     const thang = Number(today().slice(5,7));
     if (tieuDe && !new RegExp('THÁNG\\s*0?' + thang + '\\b','i').test(tieuDe)) {
       canhBao.push(ma + ': tab đang là "' + (tieuDe.match(/THÁNG[^·]*/i) || [''])[0].trim() +
         '" trong khi nay là tháng ' + thang);
+    }
+    if (tieuDe && !new RegExp('\\b' + ma + '\\b','i').test(tieuDe)) {
+      canhBao.push('⛔ ' + ma + ': tab tự xưng "' + (tieuDe.match(/CN\d/i) || ['không rõ chi nhánh'])[0] +
+        '" — số đang hiện ở cột ' + ma + ' KHÔNG phải của ' + ma + ', đừng dùng để chốt.');
     }
     const {kpi, thuc} = cot;
     const quanLy = gon((tieuDe.split('—')[0] || '').replace(/QLCH|QLCN/i,''));
@@ -252,7 +277,7 @@
       const ra = {}, rb = {}, rc = {}, rd = {};
       const cTuan = cotTuan(soTuan());
       for (const t of TAB) {
-        const v = await docTab(t.gid);
+        const {v} = await docKpiNgay(t.id);
         ra[t.ma] = rutChiSo(v, t.ma, cTuan);
         rb[t.ma] = rutKetQua(v, cTuan);
         const cThang = cotThang(v);
