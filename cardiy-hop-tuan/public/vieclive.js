@@ -611,11 +611,112 @@
     save();
     return {tong:can.length, xong, hong};
   }
+  /* ════════════════════════════════════════════════════════════════
+     VẤN ĐỀ ĐANG MỞ = CHẤM Ý THỨC CÔNG VIỆC THEO CHI NHÁNH
+     Tracy chốt 14/12/2026. Chấm từ chính bảng CONG_VIEC của app
+     PHI LONG GROUP — không nhập tay, không chấm cảm tính.
+
+     Ý thức công việc đo bằng 3 thước, cộng lại thành điểm 0–100:
+       · Đúng hạn (50%)      — việc đã xong đúng hạn ÷ việc đã xong
+                               có hạn, trong 30 ngày gần nhất.
+       · Không để quá hạn (30%) — phạt theo SỐ NGÀY TRỄ, không phải
+                               theo số việc trễ: mỗi việc cộng
+                               min(số ngày trễ, 7) điểm phạt, chia cho
+                               7 × số việc đang mở. Trễ 1 ngày khác hẳn
+                               trễ 1 tháng; nếu chỉ đếm đầu việc thì
+                               việc quên đóng từ hôm qua cũng kéo cả
+                               chi nhánh xuống mức báo động, và chỉ số
+                               mất tác dụng cảnh báo.
+       · Giao việc đủ chuẩn (20%) — việc đang mở có ĐỦ người phụ trách
+                               VÀ hạn ÷ việc đang mở. Việc không ai
+                               chịu hoặc không có hạn là việc không có
+                               ý thức ngay từ lúc giao.
+     Chưa có việc nào xong trong 30 ngày thì bỏ thước 1 và chia lại
+     trọng số cho 2 thước còn lại — thà thiếu thước còn hơn chấm bừa.
+     Mọi con số thành phần đều hiện ra bảng để không ai phải tin suông.
+     ════════════════════════════════════════════════════════════════ */
+  const XEP_LOAI = [
+    {tu: 85, ten: 'Tốt',            mau: 'good'},
+    {tu: 70, ten: 'Khá',            mau: 'neutral'},
+    {tu: 55, ten: 'Cần cải thiện',  mau: 'warn'},
+    {tu: -1, ten: 'Báo động',       mau: 'miss'},
+  ];
+  function chamYThuc(ma) {
+    const nay = today();
+    const moc = new Date(Date.parse(nay + 'T00:00:00Z') - 30 * 86400000).toISOString().slice(0,10);
+    const cua = (ds || []).filter(v => v.ma === ma);
+    const mo = cua.filter(v => !v.done);
+    const quaHan = mo.filter(v => v.date && v.date < nay);
+    const thieuHan = mo.filter(v => !v.date);
+    const thieuNguoi = mo.filter(v => !v.owner);
+    const duChuan = mo.filter(v => v.date && v.owner);
+    const xong30 = cua.filter(v => v.done && v.doneAt && v.doneAt >= moc);
+    const xongCoHan = xong30.filter(v => v.date);
+    const dungHan = xongCoHan.filter(v => v.doneAt <= v.date);
+
+    const TRE_TOI_DA = 7;      /* trễ quá 1 tuần thì coi như trễ hết cỡ */
+    const soNgayTre = v => Math.max(0,
+      Math.round((Date.parse(nay + 'T00:00:00Z') - Date.parse(v.date + 'T00:00:00Z')) / 86400000));
+    const tongTre = quaHan.reduce((s,v) => s + Math.min(soNgayTre(v), TRE_TOI_DA), 0);
+    const treTB = quaHan.length ? (quaHan.reduce((s,v) => s + soNgayTre(v), 0) / quaHan.length) : 0;
+
+    const a = xongCoHan.length ? dungHan.length / xongCoHan.length : null;
+    const b = mo.length ? 1 - tongTre / (TRE_TOI_DA * mo.length) : 1;
+    const c = mo.length ? duChuan.length / mo.length : 1;
+    const diem = a === null
+      ? Math.round(100 * (0.6 * b + 0.4 * c))
+      : Math.round(100 * (0.5 * a + 0.3 * b + 0.2 * c));
+    return {ma, mo: mo.length, quaHan: quaHan.length, thieuHan: thieuHan.length,
+      thieuNguoi: thieuNguoi.length, xong30: xong30.length, treTB,
+      xongCoHan: xongCoHan.length, dungHan: dungHan.length, a, b, c, diem,
+      loai: XEP_LOAI.find(x => diem >= x.tu)};
+  }
+  const phanTram = v => v === null ? '—' : Math.round(v * 100) + '%';
+  function bangYThuc() {
+    if (loi) return panel('Ý thức công việc theo chi nhánh','Chấm từ bảng CONG_VIEC của app PHI LONG GROUP','',
+      '<p class="sheet-error"><strong>CHƯA ĐỌC ĐƯỢC LIVE</strong> · ' + label(loi) + '</p>');
+    if (!ds) return panel('Ý thức công việc theo chi nhánh','Chấm từ bảng CONG_VIEC của app PHI LONG GROUP','',
+      '<p class="empty">Đang đọc live bảng CONG_VIEC…</p>');
+
+    const cham = MA_CN.map(chamYThuc);
+    const dong = cham.map((k,i) => {
+      const trec = k.quaHan ? '<strong class="vd-canh-so">' + k.quaHan + '</strong>' : '0';
+      return '<tr><th scope="row">' + label(branchNames[i] || k.ma) + '</th>' +
+        '<td>' + k.mo + '</td>' +
+        '<td>' + trec + (k.quaHan ? ' <small>TB ' + k.treTB.toFixed(1) + ' ngày</small>' : '') + '</td>' +
+        '<td>' + k.thieuHan + ' / ' + k.thieuNguoi + '</td>' +
+        '<td>' + phanTram(k.a) + (k.xongCoHan ? ' <small>(' + k.dungHan + '/' + k.xongCoHan + ')</small>' : '') + '</td>' +
+        '<td><strong>' + k.diem + '</strong></td>' +
+        '<td>' + pill(k.loai.ten, k.loai.mau) + '</td></tr>';
+    }).join('');
+    /* Việc không gắn được chi nhánh thì không được âm thầm bỏ qua: nó
+       làm điểm của cả 3 chi nhánh đẹp lên một cách giả tạo. */
+    const treo = (ds || []).filter(v => !v.ma && !v.done).length;
+    const canh = treo
+      ? '<p class="vd-canh"><strong>' + treo + ' việc đang mở chưa gắn chi nhánh</strong> nên không vào điểm của ai. ' +
+        'Sửa ô phòng ban trong app PHI LONG GROUP, hoặc đặt tên việc có CN1 / CN2 / CN3.</p>'
+      : '';
+    const tt = docLuc ? docLuc.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}) : '—';
+    return panel('Ý thức công việc theo chi nhánh',
+      'Chấm từ việc đang mở trong bảng CONG_VIEC · đọc lúc ' + tt,
+      '<a class="button secondary" href="' + APP_VIEW + '" target="_blank" rel="noopener">Mở app PHI LONG GROUP</a>',
+      '<div class="dg-bang"><table><thead><tr>' +
+      '<th scope="col">Chi nhánh</th><th scope="col">Việc đang mở</th><th scope="col">Quá hạn</th>' +
+      '<th scope="col">Thiếu hạn / thiếu người</th><th scope="col">Đúng hạn 30 ngày</th>' +
+      '<th scope="col">Điểm</th><th scope="col">Xếp loại</th>' +
+      '</tr></thead><tbody>' + dong + '</tbody></table></div>' + canh +
+      '<p class="viec-live">Điểm = 50% đúng hạn (30 ngày) + 30% không để quá hạn + 20% giao việc đủ người và hạn. ' +
+      'Quá hạn phạt theo số ngày trễ, trễ từ 7 ngày trở lên là phạt hết khung. ' +
+      'Chưa có việc nào xong trong 30 ngày thì bỏ thước đúng hạn, chia lại 60/40.</p>');
+  }
+
   window.CARDIY_VIEC_LIVE = {
     doc: () => lamMoi(),
     demChuaLenApp,
     dayTatCa,
     danhSach: () => ds,
+    bangYThuc,
+    cham: () => MA_CN.map(chamYThuc),
     loi: () => loi,
     docLuc: () => docLuc,
   };

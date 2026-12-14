@@ -350,6 +350,8 @@ body.gb-rong #gb-frame{flex:1 1 auto;height:auto;min-height:0}
 .vd-luat{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;margin:.6rem 0 1rem;
   padding:.55rem .75rem;border:1px dashed #fcd9a4;border-radius:.6rem;background:#fffaf0;
   font-size:.8rem;line-height:1.55;color:#92400e}
+/* So viec qua han trong bang Y thuc cong viec - phai dap vao mat */
+.vd-canh-so{color:#c0392b;font-weight:800}
 .vd-canh{margin:.5rem 0;padding:.5rem .75rem;border-radius:.6rem;background:#fdecea;
   color:#942b24;font-size:.8rem;line-height:1.5}
 .vd-giai{margin-top:1.1rem;padding-top:.9rem;border-top:1px solid #eef3f9}

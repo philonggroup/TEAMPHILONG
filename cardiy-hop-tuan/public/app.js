@@ -693,7 +693,12 @@ function contentFor(key) {
       const tab = KY_HAN_VAN_DE.map(han=>'<button type="button" class="vd-tab'+(tabVanDe===han?' vd-tab-chon':'')+
         '" data-action="tab-van-de" data-key="'+han+'" aria-pressed="'+(tabVanDe===han)+'">'+han+
         (dem(han)?'<span class="vd-tab-so">'+dem(han)+'</span>':'')+'</button>').join('');
-      return issuesGuide()+'<div class="vd-tabs" role="group" aria-label="Kỳ hạn vấn đề">'+tab+'</div>'+
+      /* Tracy chốt 14/12/2026: mở màn Vấn đề là thấy ngay ý thức công việc
+         từng chi nhánh, chấm live từ CONG_VIEC — việc đang mở mà trễ hạn,
+         thiếu người, thiếu hạn chính là vấn đề, không cần ai gõ tay vào. */
+      const yThuc = (window.CARDIY_VIEC_LIVE && window.CARDIY_VIEC_LIVE.bangYThuc)
+        ? window.CARDIY_VIEC_LIVE.bangYThuc() : '';
+      return issuesGuide()+yThuc+'<div class="vd-tabs" role="group" aria-label="Kỳ hạn vấn đề">'+tab+'</div>'+
         panel('Danh sách vấn đề · '+tabVanDe,'Xác định · Thảo luận · Giải quyết (IDS)',addButton(key,'Tạo Vấn đề'),
           '<div class="list">'+(list||'<p class="empty">Chưa có vấn đề '+tabVanDe.toLowerCase()+' nào.</p>')+'</div>');
     }
