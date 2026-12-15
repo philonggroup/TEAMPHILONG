@@ -344,6 +344,7 @@
       ketQuaN = kn;
       bang = tn[soTuan()];
       ketQua = kn[soTuan()];
+      docLuc = new Date();       /* ghi giờ ngay khi có số tuần, không chờ đọc xong quý */
       canhBao = [...new Set(canhBao)];
       try {
         bangQuy = {quarter: await docQuy('quarter'), year: await docQuy('year')};
