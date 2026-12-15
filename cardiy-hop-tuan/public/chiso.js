@@ -83,7 +83,10 @@
   ];
   const LAM_MOI = 300000;        /* chỉ số đổi chậm hơn việc — 5 phút một lần */
 
-  let bang = null;               /* kỳ TUẦN  — {CN1:[…]} */
+  let bang = null;               /* kỳ TUẦN  — {CN1:[…]} của tuần đang họp */
+  let bangN = null;              /* cả 5 cột tuần — {1:{CN1:[…]}, 2:{…}} */
+  let ketQuaN = null;            /* nhóm doanh thu, cả 5 cột tuần */
+  let thangDoc = '';             /* 'YYYY-MM' của tab đã đọc */
   let bangThang = null;          /* kỳ THÁNG — {CN1:[…]} */
   let ketQua = null;             /* kỳ TUẦN  — nhóm doanh thu */
   let ketQuaThang = null;        /* kỳ THÁNG — nhóm doanh thu */
@@ -150,15 +153,42 @@
      Đây KHÔNG phải tuần lịch: tab BÁO CÁO KPI NGÀY ghi rõ
      "TUẦN 1 · 01–07" · "TUẦN 2 · 08–14" · "TUẦN 3 · 15–21".
      Giữ nguyên vì nó quyết định đọc cột nào, đổi là lệch số. */
-  function soTuan() {
-    const ngay = Number(today().slice(8,10));
-    return Math.min(5, Math.floor((ngay - 1) / 7) + 1);
+  /* ────────────────────────────────────────────────────────────────
+     NGÀY MỐC CỦA KỲ — Tracy báo lỗi 15/12/2026: buổi họp đang mở là
+     "Tuần 2 tháng 12 · 07/12–13/12" nhưng khối chỉ số lại hiện tuần 3
+     (14/12–20/12), số gần như bằng 0 vì tuần 3 mới chạy được 1 ngày.
+     Gốc lỗi: mọi phép tính tuần ở file này bám theo HÔM NAY, trong khi
+     tiêu đề buổi họp bám theo NGÀY CỦA BUỔI HỌP (session.date).
+     Sửa: dùng đúng một mốc với tiêu đề — ngày buổi họp, chưa có buổi
+     thì mới lấy hôm nay. Bấm "Bắt đầu buổi mới" là mốc tự nhảy theo.
+     ──────────────────────────────────────────────────────────────── */
+  function ngayKy() {
+    try {
+      const s = data().session;
+      if (s && /^\d{4}-\d{2}-\d{2}$/.test(s.date || '')) return s.date;
+    } catch (e) {}
+    return today();
   }
-  const ngayTuanNguon = n => {
-    const cuoi = Number(today().slice(8,10)) <= 0 ? 31 : new Date(Date.UTC(
-      Number(today().slice(0,4)), Number(today().slice(5,7)), 0)).getUTCDate();
+  const ngayTuanNguon = (n, iso) => {
+    const ngay = iso || ngayKy();
+    const cuoi = new Date(Date.UTC(Number(ngay.slice(0,4)), Number(ngay.slice(5,7)), 0)).getUTCDate();
     return {tu: (n-1)*7 + 1, den: Math.min(n*7, cuoi)};
   };
+  /* Cột TUẦN của nguồn ứng với tuần lịch của kỳ: lấy cột TRÙNG NHIỀU
+     NGÀY NHẤT với tuần lịch đó (tuần 07–13 ↔ cột TUẦN 2 · 08–14, trùng
+     6/7 ngày). Không còn đoán theo ngày hôm nay. */
+  function soTuan(iso) {
+    const ngay = iso || ngayKy();
+    const t = tuanThang(ngay);
+    const a = Number(t.tu.slice(0,2)), b = Number(t.den.slice(0,2));
+    let chon = 1, nhieu = -99;
+    for (let n = 1; n <= 5; n++) {
+      const r = ngayTuanNguon(n, ngay);
+      const trung = Math.min(b, r.den) - Math.max(a, r.tu) + 1;
+      if (trung > nhieu) { nhieu = trung; chon = n; }
+    }
+    return chon;
+  }
   /* ────────────────────────────────────────────────────────────────
      TUẦN LỊCH — Tracy chốt 14/12/2026: tuần mở bằng THỨ HAI.
      Tháng 12/2026: T1 01–06 · T2 07–13 · T3 14–20 · T4 21–27 · T5 28–31.
@@ -168,7 +198,7 @@
      ──────────────────────────────────────────────────────────────── */
   /* Dùng chung hàm tuanThang() khai báo một lần trong app.js — hai bản
      sao của cùng một luật đánh số tuần sớm muộn cũng lệch nhau. */
-  const tuanLich = iso => tuanThang(iso);
+  const tuanLich = iso => tuanThang(iso || ngayKy());
   const cotTuan = n => ({kpi: 5 + (n-1)*3, thuc: 6 + (n-1)*3});   /* 0-based */
   /* Cột tháng: sau 5 tuần × 3 cột là KPI THÁNG (20) · % ĐẠT THÁNG (21) ·
      THỰC ĐẠT THÁNG (22). Phải đếm theo vị trí vì gviz KHÔNG trả nhãn tiêu
@@ -232,7 +262,7 @@
      không được tin vào mỗi chuyện fetch thành công: phải soi thấy dòng
      "DOANH THU MỤC TIÊU" mới nhận, sai thì thử mẫu tên kế tiếp. */
   async function docKpiNgay(id) {
-    const thang = Number(today().slice(5,7));
+    const thang = Number((thangDoc || ngayKy()).slice(5,7));
     let cuoi = '';
     for (const mau of MAU_KPI_NGAY) {
       const ten = mau.replace('{T}', thang);
@@ -250,10 +280,10 @@
        chi nhánh. Lệch tháng là số đã cũ; lệch mã chi nhánh là đang đọc
        nhầm file của chi nhánh khác, đúng lỗi đã xảy ra ngày 13–14/12. */
     const tieuDe = gon((v[0] || []).join(' '));
-    const thang = Number(today().slice(5,7));
+    const thang = Number((thangDoc || ngayKy()).slice(5,7));
     if (tieuDe && !new RegExp('THÁNG\\s*0?' + thang + '\\b','i').test(tieuDe)) {
       canhBao.push(ma + ': tab đang là "' + (tieuDe.match(/THÁNG[^·]*/i) || [''])[0].trim() +
-        '" trong khi nay là tháng ' + thang);
+        '" trong khi kỳ họp là tháng ' + thang);
     }
     if (tieuDe && !new RegExp('\\b' + ma + '\\b','i').test(tieuDe)) {
       canhBao.push('⛔ ' + ma + ': tab tự xưng "' + (tieuDe.match(/CN\d/i) || ['không rõ chi nhánh'])[0] +
@@ -293,20 +323,28 @@
     dangDoc = true;
     canhBao = [];
     try {
-      const ra = {}, rb = {}, rc = {}, rd = {};
-      const cTuan = cotTuan(soTuan());
+      const rc = {}, rd = {}, tn = {}, kn = {};
+      thangDoc = ngayKy().slice(0,7);
+      for (let n = 1; n <= 5; n++) { tn[n] = {}; kn[n] = {}; }
       for (const t of TAB) {
         const {v} = await docKpiNgay(t.id);
-        ra[t.ma] = rutChiSo(v, t.ma, cTuan);
-        rb[t.ma] = rutKetQua(v, cTuan);
+        /* Rút sẵn cả 5 cột tuần: đổi buổi họp sang tuần khác là có số
+           ngay, không phải đọc lại và không mượn số tuần hôm nay. */
+        for (let n = 1; n <= 5; n++) {
+          tn[n][t.ma] = rutChiSo(v, t.ma, cotTuan(n));
+          kn[n][t.ma] = rutKetQua(v, cotTuan(n));
+        }
         const cThang = cotThang(v);
         if (cThang) {
           rc[t.ma] = rutChiSo(v, t.ma, cThang);
           rd[t.ma] = rutKetQua(v, cThang);
         } else canhBao.push(t.ma + ': không thấy cột KPI THÁNG / THỰC ĐẠT THÁNG');
       }
-      bang = ra;
-      ketQua = rb;
+      bangN = tn;
+      ketQuaN = kn;
+      bang = tn[soTuan()];
+      ketQua = kn[soTuan()];
+      canhBao = [...new Set(canhBao)];
       try {
         bangQuy = {quarter: await docQuy('quarter'), year: await docQuy('year')};
       } catch (e) {
@@ -318,7 +356,7 @@
       loi = '';
       docLuc = new Date();
     } catch (e) {
-      bang = null; ketQua = null; bangThang = null; ketQuaThang = null; bangQuy = null;
+      bang = null; ketQua = null; bangN = null; ketQuaN = null; bangThang = null; ketQuaThang = null; bangQuy = null;
       loi = String(e.message || e);
     } finally {
       dangDoc = false;
@@ -326,11 +364,16 @@
   }
 
   /* ---------- nối vào state: chỉ kỳ tuần ---------- */
-  const nguonKy = () => state.period === 'month' ? bangThang
-    : state.period === 'week' ? bang
+  /* Tab đã đọc phải đúng THÁNG của kỳ đang họp. Lệch (buổi họp cũ của
+     tháng trước, hoặc vừa qua tháng mới) thì KHÔNG trả số — thà báo
+     đang đọc lại còn hơn hiện số của tháng khác. */
+  const dungThang = () => !!thangDoc && thangDoc === ngayKy().slice(0,7);
+  const bangTuan = () => (bangN && dungThang()) ? bangN[soTuan()] : null;
+  const nguonKy = () => state.period === 'month' ? (dungThang() ? bangThang : null)
+    : state.period === 'week' ? bangTuan()
     : (bangQuy ? bangQuy[state.period] : null);
-  const ketQuaKy = () => state.period === 'month' ? ketQuaThang
-    : state.period === 'week' ? ketQua : null;
+  const ketQuaKy = () => state.period === 'month' ? (dungThang() ? ketQuaThang : null)
+    : state.period === 'week' ? ((ketQuaN && dungThang()) ? ketQuaN[soTuan()] : null) : null;
   const coLive = () => !!nguonKy();
   function nhapVaoApp() {
     const nguon = nguonKy();
@@ -353,7 +396,7 @@
   const gocComparison = window.comparisonPanel;
   const gocKpiPanel = window.kpiPanel;
   function nhanKy() {
-    if (state.period === 'month') return 'tháng ' + Number(today().slice(5,7));
+    if (state.period === 'month') return 'tháng ' + Number(ngayKy().slice(5,7));
     if (state.period === 'quarter') return 'quý 4 · từ TỔNG HỢP 6T của 3 chi nhánh';
     if (state.period === 'year') return '6 tháng cuối năm · từ TỔNG HỢP 6T của 3 chi nhánh';
     const t = tuanLich();
@@ -364,7 +407,7 @@
   function lechTuan() {
     const t = tuanLich(), n = soTuan(), r = ngayTuanNguon(n);
     const hai = x => String(x).padStart(2,'0');
-    const thang = today().slice(5,7);
+    const thang = ngayKy().slice(5,7);
     const nguon = hai(r.tu) + '/' + thang + '–' + hai(r.den) + '/' + thang;
     if (t.tu === nguon.split('–')[0] && t.den === nguon.split('–')[1]) return '';
     return '<p class="vd-canh"><strong>Tuần lịch ' + t.so + ' là ' + t.tu + '–' + t.den +
@@ -387,6 +430,10 @@
     if (loi) return '<p class="sheet-error"><strong>CHƯA ĐỌC ĐƯỢC CHỈ SỐ LIVE</strong> · ' + label(loi) +
       ' · đang hiện bản đã soạn. <button class="button secondary" type="button" data-action="chiso-live">Đọc lại</button></p>';
     if (!bang) return '<p class="empty">Đang đọc live 3 tab chỉ số dẫn dắt…</p>';
+    if (['week','month'].includes(state.period) && !dungThang()) {
+      if (!dangDoc) window.setTimeout(() => lamMoi(), 0);
+      return '<p class="empty">Đang đọc lại chỉ số của tháng ' + Number(ngayKy().slice(5,7)) + ' cho đúng kỳ họp…</p>';
+    }
     if (!coLive()) return '<p class="sheet-error"><strong>KỲ NÀY CHƯA NỐI NGUỒN</strong> · ' +
       'số đang hiện là bản soạn trên máy, KHÔNG dùng để chốt. Nguồn chuẩn hiện chỉ có kỳ tuần và kỳ tháng.</p>';
     const gio = new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'}).format(docLuc);
@@ -459,11 +506,24 @@
     return ra.replace('<div class="table-wrap', thanhChiSo() + '<div class="table-wrap')
              .replace('<div class="list"><p class="empty">', thanhChiSo() + '<div class="list"><p class="empty">');
   }
+  /* Số trong bảng do app.js dựng từ state, nên mỗi khi mốc kỳ đổi (đổi
+     bàn, bấm "Bắt đầu buổi mới", qua tuần mới) phải nạp lại đúng cột
+     tuần TRƯỚC khi dựng bảng — không thì nhãn nói tuần này mà số còn là
+     của tuần trước. */
+  let khoaNap = '';
+  function dongBo() {
+    const k = state.period + '|' + ngayKy() + '|' + (docLuc ? docLuc.getTime() : 0);
+    if (k === khoaNap || !coLive()) return;
+    khoaNap = k;
+    nhapVaoApp();
+  }
   window.comparisonPanel = function() {
+    dongBo();
     const html = gocComparison();
     return (bang || loi) ? bangKetQua() + chen(html) : html;
   };
   window.kpiPanel = function(compact) {
+    dongBo();
     const html = gocKpiPanel(compact);
     return (!compact && !isJoint() && (bang || loi)) ? bangKetQua() + chen(html) : html;
   };
@@ -609,8 +669,8 @@
     lamMoi();
   }, LAM_MOI);
 
-  window.CARDIY_CHI_SO = {doc: () => lamMoi(), bang: () => bang, bangThang: () => bangThang,
-    loi: () => loi, canhBao: () => canhBao, tuan: soTuan, coLive: coLive,
+  window.CARDIY_CHI_SO = {doc: () => lamMoi(), bang: () => bangTuan(), bangThang: () => bangThang,
+    loi: () => loi, canhBao: () => canhBao, tuan: () => soTuan(), ngayKy: ngayKy, coLive: coLive,
     dangAn: () => [...an], uuTien: () => [...uuTien], goiY: () => GOI_Y_4DX.slice()};
   lamMoi();
 }
