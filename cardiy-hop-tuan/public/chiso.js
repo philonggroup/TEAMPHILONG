@@ -19,10 +19,19 @@
        thực đạt về 0 dù chi nhánh vẫn đang chạy.
    Bỏ hẳn lớp trung gian đó, đọc thẳng workbook chi nhánh: hết đường
    dán nhầm, số luôn mới. Bố cục cột của tab BÁO CÁO KPI NGÀY trùng
-   khớp cotTuan() / COT_THANG sẵn có nên không phải đổi phép tính.
-   Kỳ áp : chỉ kỳ TUẦN. Tuần trong tháng: T1 01–07 · T2 08–14 ·
-           T3 15–21 · T4 22–28 · T5 29–hết, đúng quy ước của cầu nối.
-   Cột   : KPI tuần n = cột 6+(n-1)*3, thực đạt = cột 7+(n-1)*3.
+   khớp COT_THANG sẵn có nên không phải đổi phép tính.
+   Tracy báo 15/12/2026 — "CHỈ SỐ CHƯA CHẠY THEO KỲ ĐÃ CHỌN":
+   bỏ hẳn việc đọc 5 cột TUẦN dựng sẵn của tab. Tra soát 3 file cho
+   thấy 3 chi nhánh mỗi nơi cắt tuần một kiểu (CN1 01–07 / 08–14,
+   CN2 01–06 / 07–13, CN3 lẫn cả hai ngay trong một tab), nên không
+   cột tuần nào khớp được với tuần của buổi họp.
+   Từ bản này kỳ TUẦN và mọi kỳ theo NGÀY đều CỘNG TỪ CỘT NGÀY
+   (01/12 … 31/12) đúng khoảng ngày đang chọn trên thanh kỳ:
+     · thực đạt = tổng các ô ngày trong khoảng;
+     · chỉ tiêu = KPI THÁNG × số ngày của khoảng ÷ số ngày của tháng
+       (đúng công thức KPI TUẦN của chính tab nguồn);
+     · DT trung bình / lượt = tổng doanh thu ÷ tổng lượt xe hoàn tất.
+   Kỳ THÁNG vẫn đọc 3 cột KPI THÁNG / % / THỰC ĐẠT THÁNG như cũ.
    ════════════════════════════════════════════════════════════════════ */
 {
   /* Mỗi chi nhánh MỘT file riêng — đây là chốt chặn đầu tiên chống lẫn
@@ -45,14 +54,14 @@
   /* Bộ 8 chỉ số dẫn dắt Tracy chốt, kèm đơn vị hiển thị.
      Tên phải khớp cột CHỈ SỐ trong tab (so sánh sau khi gọn khoảng trắng). */
   const CHI_SO = [
-    {ten:'DT trung bình / lượt hoàn tất', dv:'đ'},
-    {ten:'Khách được kiểm tra ATX', dv:'khách'},
-    {ten:'Báo Giá Lên Trong ngày', dv:'báo giá'},
-    {ten:'Cuộc gọi chăm sóc khách / Cuộc gọi nhận', dv:'cuộc'},
-    {ten:'Lượt xe đặt lịch', dv:'lượt'},
-    {ten:'Cân chỉnh thước lái', dv:'lượt'},
-    {ten:'Google Maps /Zalo OA: ảnh thật, xin đánh giá sau mỗi lượt', dv:'lượt'},
-    {ten:'Video ngắn kiểm tra lốp, gầm xe thật đăng TikTok, Facebook mỗi ngày', dv:'video'},
+    {ten:'DT trung bình / lượt hoàn tất', dv:'đ', ngan:'DT trung bình/lượt', tyLe:true},
+    {ten:'Khách được kiểm tra ATX', dv:'khách', ngan:'Kiểm tra ATX'},
+    {ten:'Báo Giá Lên Trong ngày', dv:'báo giá', ngan:'Báo giá'},
+    {ten:'Cuộc gọi chăm sóc khách / Cuộc gọi nhận', dv:'cuộc', ngan:'Cuộc gọi CSKH'},
+    {ten:'Lượt xe đặt lịch', dv:'lượt', ngan:'Đặt lịch'},
+    {ten:'Cân chỉnh thước lái', dv:'lượt', ngan:'Cân chỉnh lái'},
+    {ten:'Google Maps /Zalo OA: ảnh thật, xin đánh giá sau mỗi lượt', dv:'lượt', ngan:'Google Maps/Zalo'},
+    {ten:'Video ngắn kiểm tra lốp, gầm xe thật đăng TikTok, Facebook mỗi ngày', dv:'video', ngan:'Video ngắn'},
   ];
   /* Nhóm I · DOANH THU — chỉ số KẾT QUẢ. Dò theo đầu tên vì tỷ trọng %
      mỗi chi nhánh một khác (CN1 62/8/30, CN2 72/10/18). */
@@ -83,12 +92,10 @@
   ];
   const LAM_MOI = 300000;        /* chỉ số đổi chậm hơn việc — 5 phút một lần */
 
-  let bang = null;               /* kỳ TUẦN  — {CN1:[…]} của tuần đang họp */
-  let bangN = null;              /* cả 5 cột tuần — {1:{CN1:[…]}, 2:{…}} */
-  let ketQuaN = null;            /* nhóm doanh thu, cả 5 cột tuần */
+  let bang = null;               /* cờ: đã đọc xong tab tháng của kỳ họp */
+  const kho = {};                /* tab thô theo tháng — {'2026-12': {CN1: [[…]], …}} */
   let thangDoc = '';             /* 'YYYY-MM' của tab đã đọc */
   let bangThang = null;          /* kỳ THÁNG — {CN1:[…]} */
-  let ketQua = null;             /* kỳ TUẦN  — nhóm doanh thu */
   let ketQuaThang = null;        /* kỳ THÁNG — nhóm doanh thu */
   let bangQuy = null;            /* {quarter:{CN1:[…]}, year:{CN1:[…]}} */
   let loi = '';
@@ -148,11 +155,6 @@
     const n = Number(t.replace(/\./g,'').replace(',','.'));
     return Number.isFinite(n) ? n : null;
   }
-  /* T1 01–07 · T2 08–14 · T3 15–21 · T4 22–28 · T5 29–hết */
-  /* CỘT TUẦN CỦA SHEET NGUỒN — khối 7 ngày tính từ ngày 1 của tháng.
-     Đây KHÔNG phải tuần lịch: tab BÁO CÁO KPI NGÀY ghi rõ
-     "TUẦN 1 · 01–07" · "TUẦN 2 · 08–14" · "TUẦN 3 · 15–21".
-     Giữ nguyên vì nó quyết định đọc cột nào, đổi là lệch số. */
   /* ────────────────────────────────────────────────────────────────
      NGÀY MỐC CỦA KỲ — Tracy báo lỗi 15/12/2026: buổi họp đang mở là
      "Tuần 2 tháng 12 · 07/12–13/12" nhưng khối chỉ số lại hiện tuần 3
@@ -169,37 +171,60 @@
     } catch (e) {}
     return today();
   }
-  const ngayTuanNguon = (n, iso) => {
-    const ngay = iso || ngayKy();
-    const cuoi = new Date(Date.UTC(Number(ngay.slice(0,4)), Number(ngay.slice(5,7)), 0)).getUTCDate();
-    return {tu: (n-1)*7 + 1, den: Math.min(n*7, cuoi)};
-  };
-  /* Cột TUẦN của nguồn ứng với tuần lịch của kỳ: lấy cột TRÙNG NHIỀU
-     NGÀY NHẤT với tuần lịch đó (tuần 07–13 ↔ cột TUẦN 2 · 08–14, trùng
-     6/7 ngày). Không còn đoán theo ngày hôm nay. */
-  function soTuan(iso) {
-    const ngay = iso || ngayKy();
-    const t = tuanThang(ngay);
-    const a = Number(t.tu.slice(0,2)), b = Number(t.den.slice(0,2));
-    let chon = 1, nhieu = -99;
-    for (let n = 1; n <= 5; n++) {
-      const r = ngayTuanNguon(n, ngay);
-      const trung = Math.min(b, r.den) - Math.max(a, r.tu) + 1;
-      if (trung > nhieu) { nhieu = trung; chon = n; }
-    }
-    return chon;
-  }
   /* ────────────────────────────────────────────────────────────────
-     TUẦN LỊCH — Tracy chốt 14/12/2026: tuần mở bằng THỨ HAI.
-     Tháng 12/2026: T1 01–06 · T2 07–13 · T3 14–20 · T4 21–27 · T5 28–31.
-     Cách cũ (khối 7 ngày từ ngày 1) gọi 14/12 là "tuần 2" — lệch một
-     tuần so với lịch treo tường, nên trong họp gọi tên tuần là cãi nhau.
-     Tuần đầu và tuần cuối cắt về trong tháng, đúng như hình đã chốt.
+     KHOẢNG NGÀY CỦA KỲ — một nguồn duy nhất là thanh chọn kỳ (kychon.js):
+     Hôm nay · Hôm qua · 7 ngày gần nhất · Tuần họp · Tự chọn.
+     "Tuần họp" = tuần của buổi họp đang mở, đúng dòng tiêu đề
+     "Tuần 2 tháng 12 · 07/12–13/12". Thanh kỳ chưa nạp thì tự tính
+     tuần của buổi họp.
      ──────────────────────────────────────────────────────────────── */
+  const ngayThang = s => s.slice(8,10) + '/' + s.slice(5,7);
+  function khoangTuanHop() {
+    const t = tuanThang(ngayKy());
+    const iso = x => t.nam + '-' + x.slice(3,5) + '-' + x.slice(0,2);
+    return {tu: iso(t.tu), den: iso(t.den),
+      nhan: 'tuần ' + t.so + ' tháng ' + t.thang + ' · ' + t.tu + '–' + t.den};
+  }
+  function khoangCS() {
+    const k = window.CARDIY_KY ? window.CARDIY_KY.khoang() : null;
+    if (!k || k.kho !== 'week') return khoangTuanHop();
+    if (k.ma === 'tuannay') return khoangTuanHop();
+    const mot = k.tu === k.den;
+    return {tu: k.tu, den: k.den, nhan: (k.ma === 'homnay' ? 'hôm nay · ' : k.ma === 'homqua' ? 'hôm qua · '
+      : k.ma === 'bay' ? '7 ngày gần nhất · ' : 'tự chọn · ') +
+      (mot ? ngayThang(k.tu) : ngayThang(k.tu) + '–' + ngayThang(k.den))};
+  }
+  const TOI_DA_NGAY = 62;        /* quá 2 tháng thì dùng kỳ Quý / Năm */
+  function dsNgay(tu, den) {
+    const ra = [];
+    const d = new Date(tu + 'T00:00:00Z');
+    while (ra.length < TOI_DA_NGAY) {
+      const s = d.toISOString().slice(0,10);
+      if (s > den) break;
+      ra.push(s);
+      d.setUTCDate(d.getUTCDate() + 1);
+    }
+    return ra;
+  }
+  const dsThang = ngay => [...new Set(ngay.map(s => s.slice(0,7)))];
+  const soNgayThang = thg => new Date(Date.UTC(Number(thg.slice(0,4)), Number(thg.slice(5,7)), 0)).getUTCDate();
+  /* Cột NGÀY của tab: dò đúng hàng tiêu đề có nhãn "01/12 … 31/12" rồi
+     lập bảng nhãn → vị trí cột. Không đếm theo vị trí cứng: chèn thêm
+     một cột là lệch cả tháng mà không ai hay. */
+  const nhoCot = new WeakMap();
+  function cotNgay(v) {
+    if (nhoCot.has(v)) return nhoCot.get(v);
+    let ra = null;
+    for (let i = 0; i < Math.min(v.length, 6) && !ra; i++) {
+      const m = {}; let n = 0;
+      v[i].forEach((x, j) => { const t = gon(x); if (/^\d{2}\/\d{2}$/.test(t)) { m[t] = j; n++; } });
+      if (n >= 20) ra = m;
+    }
+    nhoCot.set(v, ra);
+    return ra;
+  }
   /* Dùng chung hàm tuanThang() khai báo một lần trong app.js — hai bản
      sao của cùng một luật đánh số tuần sớm muộn cũng lệch nhau. */
-  const tuanLich = iso => tuanThang(iso || ngayKy());
-  const cotTuan = n => ({kpi: 5 + (n-1)*3, thuc: 6 + (n-1)*3});   /* 0-based */
   /* Cột tháng: sau 5 tuần × 3 cột là KPI THÁNG (20) · % ĐẠT THÁNG (21) ·
      THỰC ĐẠT THÁNG (22). Phải đếm theo vị trí vì gviz KHÔNG trả nhãn tiêu
      đề của 3 tab này (dòng 3 về rỗng), chỉ trả số.
@@ -261,8 +286,8 @@
      gviz có thói quen trả về tab ĐẦU TIÊN khi tên tab không khớp, nên
      không được tin vào mỗi chuyện fetch thành công: phải soi thấy dòng
      "DOANH THU MỤC TIÊU" mới nhận, sai thì thử mẫu tên kế tiếp. */
-  async function docKpiNgay(id) {
-    const thang = Number((thangDoc || ngayKy()).slice(5,7));
+  async function docKpiNgay(id, thg) {
+    const thang = Number((thg || thangDoc || ngayKy()).slice(5,7));
     let cuoi = '';
     for (const mau of MAU_KPI_NGAY) {
       const ten = mau.replace('{T}', thang);
@@ -275,22 +300,110 @@
     throw new Error(cuoi || 'không thấy tab BÁO CÁO KPI NGÀY T' + thang);
   }
 
-  function rutChiSo(v, ma, cot) {
-    /* Dòng 1 ghi "… THÁNG 11/2026 … CN1 PHI LONG" — soi cả tháng lẫn mã
-       chi nhánh. Lệch tháng là số đã cũ; lệch mã chi nhánh là đang đọc
-       nhầm file của chi nhánh khác, đúng lỗi đã xảy ra ngày 13–14/12. */
+  /* Soi dòng 1 của tab: đúng THÁNG và đúng MÃ CHI NHÁNH mới được dùng. */
+  function soiTab(v, ma, thg) {
     const tieuDe = gon((v[0] || []).join(' '));
-    const thang = Number((thangDoc || ngayKy()).slice(5,7));
+    const thang = Number(thg.slice(5,7));
     if (tieuDe && !new RegExp('THÁNG\\s*0?' + thang + '\\b','i').test(tieuDe)) {
       canhBao.push(ma + ': tab đang là "' + (tieuDe.match(/THÁNG[^·]*/i) || [''])[0].trim() +
-        '" trong khi kỳ họp là tháng ' + thang);
+        '" trong khi cần số tháng ' + thang);
     }
     if (tieuDe && !new RegExp('\\b' + ma + '\\b','i').test(tieuDe)) {
       canhBao.push('⛔ ' + ma + ': tab tự xưng "' + (tieuDe.match(/CN\d/i) || ['không rõ chi nhánh'])[0] +
         '" — số đang hiện ở cột ' + ma + ' KHÔNG phải của ' + ma + ', đừng dùng để chốt.');
     }
+    if (!cotNgay(v)) canhBao.push(ma + ': tab tháng ' + thang + ' không thấy hàng cột NGÀY (01/' +
+      String(thang).padStart(2,'0') + ' …) — chưa cộng được theo ngày');
+  }
+  const tenQuanLy = v => gon((gon((v[0] || []).join(' ')).split('—')[0] || '').replace(/QLCH|QLCN/i,''));
+
+  /* Cộng MỘT dòng của một chi nhánh trên danh sách ngày (có thể vắt qua
+     2 tháng). Trả null khi còn tháng chưa đọc xong. */
+  function gom(ma, ngay, tim) {
+    const nhom = {};
+    for (const s of ngay) (nhom[s.slice(0,7)] = nhom[s.slice(0,7)] || []).push(s);
+    let thuc = 0, co = 0, kpi = 0, kpiT = null, thieu = false, loiO = false, coDong = false;
+    for (const thg in nhom) {
+      const v = kho[thg] && kho[thg][ma];
+      if (!v) return null;
+      const dong = tim(v), cot = cotNgay(v);
+      if (!dong || !cot) { thieu = true; continue; }
+      coDong = true;
+      const cT = cotThang(v);
+      const kt = cT ? so(dong[cT.kpi]) : null;
+      if (kt !== null) { kpi += kt * nhom[thg].length / soNgayThang(thg); kpiT = kt; }
+      for (const s of nhom[thg]) {
+        const o = gon(dong[cot[ngayThang(s)]]);
+        if (/^#/.test(o)) { loiO = true; continue; }
+        const n = so(o);
+        if (n !== null) { thuc += n; co++; }
+      }
+    }
+    return {thuc, co, kpi, kpiT, thieu: thieu && !coDong, loiO};
+  }
+  const timKhop = ten => v => v.find(h => khoa(h[1]) === khoa(ten));
+  const timDau = dau => v => v.find(h => khoa(h[1]).indexOf(khoa(dau)) === 0);
+
+  /* Tính đủ bộ chỉ số của 3 chi nhánh cho một khoảng ngày. */
+  let nhoKhoang = {khoa: '', kq: null};
+  function tinhKhoang(tu, den) {
+    const k = tu + '|' + den + '|' + (docLuc ? docLuc.getTime() : 0);
+    if (nhoKhoang.khoa === k) return nhoKhoang.kq;
+    let ngay = dsNgay(tu, den);
+    if (!ngay.length) ngay = [tu];
+    const dan = {}, kq = {}, trong = {}, canh = [];
+    if (ngay[ngay.length - 1] < den) canh.push('Khoảng tự chọn dài quá ' + TOI_DA_NGAY +
+      ' ngày — chỉ cộng tới ' + ngayThang(ngay[ngay.length - 1]) + '. Kỳ dài hãy dùng Quý / Năm.');
+    for (const t of TAB) {
+      const dt = gom(t.ma, ngay, timDau('DOANH THU MỤC TIÊU'));
+      if (!dt) return null;                       /* còn tháng chưa đọc */
+      const luot = gom(t.ma, ngay, timKhop('Lượt xe hoàn tất'));
+      const thgCuoi = ngay[ngay.length - 1].slice(0,7);
+      const quanLy = tenQuanLy(kho[thgCuoi][t.ma]);
+      dan[t.ma] = []; trong[t.ma] = [];
+      for (const cs of CHI_SO) {
+        const g = gom(t.ma, ngay, timKhop(cs.ten));
+        if (g.thieu) { canh.push(t.ma + ': không thấy chỉ số "' + cs.ngan + '"'); continue; }
+        let chiTieu, thuc, coSo;
+        if (cs.tyLe) {
+          chiTieu = g.kpiT;
+          thuc = luot.thuc > 0 ? dt.thuc / luot.thuc : null;
+          coSo = thuc !== null;
+          if (luot.loiO) canh.push('⛔ ' + t.ma + ': dòng "Lượt xe hoàn tất" trong file chi nhánh đang lỗi công thức (#REF!) — ' +
+            cs.ngan + ' chưa tính đủ');
+        } else {
+          chiTieu = Math.round(g.kpi);
+          thuc = g.thuc;
+          coSo = g.thuc > 0;
+          if (g.loiO) canh.push('⛔ ' + t.ma + ': dòng "' + cs.ngan + '" có ô ngày lỗi công thức (#…) trong file chi nhánh');
+        }
+        const c = doiTien(chiTieu, cs.dv), a = doiTien(thuc, cs.dv);
+        dan[t.ma].push({title: cs.ten, unit: c.dv, owner: quanLy, target: c.gt ?? 0, actual: a.gt ?? 0});
+        if (!coSo) trong[t.ma].push(cs.ten);
+      }
+      kq[t.ma] = KET_QUA.map(x => {
+        const g = gom(t.ma, ngay, timDau(x.dau));
+        if (!g || g.thieu) return null;
+        const dong = timDau(x.dau)(kho[thgCuoi][t.ma]);
+        const ty = dong ? (gon(dong[1]).match(/\(([^)]*%)\)/) || ['',''])[1] : '';
+        const c = doiTien(Math.round(g.kpi), x.dv), a = doiTien(g.thuc, x.dv);
+        return {title: x.ten, unit: c.dv, ty: ty, target: c.gt ?? 0, actual: a.gt ?? 0};
+      }).filter(Boolean);
+    }
+    nhoKhoang = {khoa: k, kq: {dan, kq, trong, canh: [...new Set(canh)], tu, den}};
+    return nhoKhoang.kq;
+  }
+  /* Kết quả của kỳ đang chọn; thiếu tháng nào thì gọi đọc bù tháng đó. */
+  function kyNgay() {
+    const k = khoangCS();
+    const ra = tinhKhoang(k.tu, k.den);
+    if (!ra && !dangDoc && !loi) window.setTimeout(() => lamMoi(), 0);
+    return ra;
+  }
+
+  function rutChiSo(v, ma, cot) {
     const {kpi, thuc} = cot;
-    const quanLy = gon((tieuDe.split('—')[0] || '').replace(/QLCH|QLCN/i,''));
+    const quanLy = tenQuanLy(v);
     const ds = [];
     for (const cs of CHI_SO) {
       const dong = v.find(h => khoa(h[1]) === khoa(cs.ten));
@@ -323,28 +436,31 @@
     dangDoc = true;
     canhBao = [];
     try {
-      const rc = {}, rd = {}, tn = {}, kn = {};
+      const rc = {}, rd = {};
       thangDoc = ngayKy().slice(0,7);
-      for (let n = 1; n <= 5; n++) { tn[n] = {}; kn[n] = {}; }
-      for (const t of TAB) {
-        const {v} = await docKpiNgay(t.id);
-        /* Rút sẵn cả 5 cột tuần: đổi buổi họp sang tuần khác là có số
-           ngay, không phải đọc lại và không mượn số tuần hôm nay. */
-        for (let n = 1; n <= 5; n++) {
-          tn[n][t.ma] = rutChiSo(v, t.ma, cotTuan(n));
-          kn[n][t.ma] = rutKetQua(v, cotTuan(n));
+      /* Tháng của kỳ họp + mọi tháng mà khoảng ngày đang chọn chạm tới
+         (7 ngày gần nhất đầu tháng là vắt sang tháng trước). */
+      const k = khoangCS();
+      const can = [...new Set([thangDoc, ...dsThang(dsNgay(k.tu, k.den))])];
+      for (const thg of can) {
+        const moi = {};
+        for (const t of TAB) {
+          const {v} = await docKpiNgay(t.id, thg);
+          soiTab(v, t.ma, thg);
+          moi[t.ma] = v;
         }
+        kho[thg] = moi;
+      }
+      for (const t of TAB) {
+        const v = kho[thangDoc][t.ma];
         const cThang = cotThang(v);
         if (cThang) {
           rc[t.ma] = rutChiSo(v, t.ma, cThang);
           rd[t.ma] = rutKetQua(v, cThang);
         } else canhBao.push(t.ma + ': không thấy cột KPI THÁNG / THỰC ĐẠT THÁNG');
       }
-      bangN = tn;
-      ketQuaN = kn;
-      bang = tn[soTuan()];
-      ketQua = kn[soTuan()];
-      docLuc = new Date();       /* ghi giờ ngay khi có số tuần, không chờ đọc xong quý */
+      bang = kho[thangDoc];
+      docLuc = new Date();       /* ghi giờ ngay khi có số ngày, không chờ đọc xong quý */
       canhBao = [...new Set(canhBao)];
       try {
         bangQuy = {quarter: await docQuy('quarter'), year: await docQuy('year')};
@@ -357,7 +473,7 @@
       loi = '';
       docLuc = new Date();
     } catch (e) {
-      bang = null; ketQua = null; bangN = null; ketQuaN = null; bangThang = null; ketQuaThang = null; bangQuy = null;
+      bang = null; bangThang = null; ketQuaThang = null; bangQuy = null;
       loi = String(e.message || e);
     } finally {
       dangDoc = false;
@@ -369,12 +485,12 @@
      tháng trước, hoặc vừa qua tháng mới) thì KHÔNG trả số — thà báo
      đang đọc lại còn hơn hiện số của tháng khác. */
   const dungThang = () => !!thangDoc && thangDoc === ngayKy().slice(0,7);
-  const bangTuan = () => (bangN && dungThang()) ? bangN[soTuan()] : null;
+  const bangTuan = () => { const r = bang ? kyNgay() : null; return r ? r.dan : null; };
   const nguonKy = () => state.period === 'month' ? (dungThang() ? bangThang : null)
     : state.period === 'week' ? bangTuan()
     : (bangQuy ? bangQuy[state.period] : null);
   const ketQuaKy = () => state.period === 'month' ? (dungThang() ? ketQuaThang : null)
-    : state.period === 'week' ? ((ketQuaN && dungThang()) ? ketQuaN[soTuan()] : null) : null;
+    : state.period === 'week' ? (bang ? ((kyNgay() || {}).kq || null) : null) : null;
   const coLive = () => !!nguonKy();
   function nhapVaoApp() {
     const nguon = nguonKy();
@@ -400,46 +516,46 @@
     if (state.period === 'month') return 'tháng ' + Number(ngayKy().slice(5,7));
     if (state.period === 'quarter') return 'quý 4 · từ TỔNG HỢP 6T của 3 chi nhánh';
     if (state.period === 'year') return '6 tháng cuối năm · từ TỔNG HỢP 6T của 3 chi nhánh';
-    const t = tuanLich();
-    return 'tuần ' + t.so + ' · ' + t.tu + '–' + t.den;
+    return khoangCS().nhan;
   }
-  /* Tuần lịch và cột tuần của sheet gần như luôn lệch nhau. Nói thẳng ra,
-     vì bảng đang mang nhãn "tuần 3" mà số lại là của cột TUẦN 2. */
-  function lechTuan() {
-    const t = tuanLich(), n = soTuan(), r = ngayTuanNguon(n);
-    const hai = x => String(x).padStart(2,'0');
-    const thang = ngayKy().slice(5,7);
-    const nguon = hai(r.tu) + '/' + thang + '–' + hai(r.den) + '/' + thang;
-    if (t.tu === nguon.split('–')[0] && t.den === nguon.split('–')[1]) return '';
-    return '<p class="vd-canh"><strong>Tuần lịch ' + t.so + ' là ' + t.tu + '–' + t.den +
-      ', nhưng nguồn chỉ có cột TUẦN ' + n + ' (' + nguon + ').</strong> ' +
-      'Số dưới đây là của cột TUẦN ' + n + ' — dùng để so xu hướng thì được, ' +
-      'đừng đọc thành kết quả của tuần lịch ' + t.so + '. Muốn khớp hẳn thì phải ' +
-      'đổi mốc tuần trong 3 file BÁO CÁO KPI NGÀY sang thứ Hai.</p>';
-  }
-  /* Nguồn chỉ số dẫn dắt chỉ có cột TUẦN và THÁNG. Chọn kỳ theo ngày thì
-     phải nói thẳng là bảng này KHÔNG theo kỳ đó, chứ không im lặng hiện
-     số tuần rồi để người họp tưởng là số hôm nay. */
-  function canhKyNgay() {
-    const k = window.CARDIY_KY ? window.CARDIY_KY.khoang() : null;
-    if (!k || !k.theoNgay) return '';
-    return '<p class="vd-canh"><strong>Kỳ "' + label(k.nhan) + '" chưa có nguồn cho chỉ số dẫn dắt.</strong> ' +
-      'Nguồn chỉ có cột theo TUẦN và THÁNG — bảng dưới đang hiện số cột TUẦN ' + soTuan() +
-      '. Chỉ số kết quả và bảng vàng thì theo đúng kỳ đã chọn.</p>';
+  /* ĐÈN LIVE TỪNG CHI NHÁNH — Tracy báo 15/12/2026 "CN3, CN1 chưa LIVE".
+     Đọc được file chưa đủ gọi là live: chỉ số nào cả kỳ không có lấy một
+     số thì phải gọi đúng tên ra, để biết chi nhánh nào chưa nhập / dòng
+     nào trong file đang hỏng công thức. Không tô xanh cho số 0. */
+  function denChiNhanh() {
+    if (state.period !== 'week') return '';
+    const r = kyNgay();
+    if (!r) return '';
+    const dangHien = CHI_SO.filter(c => !daAn(c.ten));
+    const den = [], thieu = [];
+    TAB.forEach((t, i) => {
+      const trong = dangHien.filter(c => r.trong[t.ma].includes(c.ten));
+      const co = dangHien.length - trong.length;
+      const loai = trong.length === 0 ? 'good' : co === 0 ? 'miss' : 'warn';
+      den.push('<span class="pill ' + loai + '">' + label(TAB[i].ten) + ' · ' + co + '/' + dangHien.length + ' có số</span>');
+      if (trong.length) thieu.push('<strong>' + label(TAB[i].ten) + '</strong> chưa có số: ' +
+        label(trong.map(c => c.ngan).join(' · ')));
+    });
+    return '<p class="viec-live chiso-den">' + den.join(' ') +
+      (thieu.length ? '<br><small>' + thieu.join(' — ') + '</small>' : '') + '</p>';
   }
   function thanhChiSo() {
     if (loi) return '<p class="sheet-error"><strong>CHƯA ĐỌC ĐƯỢC CHỈ SỐ LIVE</strong> · ' + label(loi) +
       ' · đang hiện bản đã soạn. <button class="button secondary" type="button" data-action="chiso-live">Đọc lại</button></p>';
     if (!bang) return '<p class="empty">Đang đọc live 3 tab chỉ số dẫn dắt…</p>';
-    if (['week','month'].includes(state.period) && !dungThang()) {
+    if (state.period === 'week' && !kyNgay()) {
+      return '<p class="empty">Đang đọc số ' + label(khoangCS().nhan) + ' từ file 3 chi nhánh…</p>';
+    }
+    if (state.period === 'month' && !dungThang()) {
       if (!dangDoc) window.setTimeout(() => lamMoi(), 0);
       return '<p class="empty">Đang đọc lại chỉ số của tháng ' + Number(ngayKy().slice(5,7)) + ' cho đúng kỳ họp…</p>';
     }
     if (!coLive()) return '<p class="sheet-error"><strong>KỲ NÀY CHƯA NỐI NGUỒN</strong> · ' +
       'số đang hiện là bản soạn trên máy, KHÔNG dùng để chốt. Nguồn chuẩn hiện chỉ có kỳ tuần và kỳ tháng.</p>';
     const gio = new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'}).format(docLuc);
-    const canh = canhBao.length
-      ? '<span class="pill miss">⚠ ' + canhBao.length + ' cảnh báo nguồn</span> <small>' + label(canhBao.join(' · ')) + '</small>'
+    const dsCanh = [...new Set([...canhBao, ...(state.period === 'week' ? ((kyNgay() || {}).canh || []) : [])])];
+    const canh = dsCanh.length
+      ? '<span class="pill miss">⚠ ' + dsCanh.length + ' cảnh báo nguồn</span> <small>' + label(dsCanh.join(' · ')) + '</small>'
       : '';
     const hien = CHI_SO.filter(c => !daAn(c.ten)).length;
     const soAn = an.size;
@@ -451,14 +567,11 @@
       ? ' · <span class="pill ' + (demUT() > TOI_DA_UT ? 'miss' : 'good') + '">★ ' + demUT() +
         ' chỉ số ưu tiên</span>' + (demUT() > TOI_DA_UT ? ' <small>4DX chỉ cho tối đa ' + TOI_DA_UT + '</small>' : '')
       : '';
-    /* Bảng tuần nào cũng phải kèm lời cảnh báo lệch mốc tuần — kể cả khi
-       kỳ đang chọn đã là tuần, vì cột nguồn vẫn là khối 7 ngày. */
-    const canhTuan = ['month','quarter','year'].includes(state.period) ? '' : lechTuan();
-    return canhKyNgay() + canhTuan + '<p class="viec-live"><span class="pill good">LIVE</span> Chỉ số dẫn dắt · ' + nhanKy() +
+    return '<p class="viec-live"><span class="pill good">LIVE</span> Chỉ số dẫn dắt · ' + nhanKy() +
       ' · đọc lúc ' + gio + ' · <strong>' + hien + '</strong>/' + CHI_SO.length +
       ' chỉ số × 3 chi nhánh · <button class="button secondary" type="button" data-action="chiso-live">Đọc lại</button>' +
       ' <button class="button secondary" type="button" data-action="chiso-chon">Chọn chỉ số · 4DX</button>' +
-      baoAn + baoUT + ' ' + canh + '</p>';
+      baoAn + baoUT + ' ' + canh + '</p>' + denChiNhanh();
   }
   /* Bảng CHỈ SỐ KẾT QUẢ — nhóm doanh thu, tách riêng khỏi chỉ số dẫn dắt. */
   function bangKetQua() {
@@ -513,7 +626,8 @@
      của tuần trước. */
   let khoaNap = '';
   function dongBo() {
-    const k = state.period + '|' + ngayKy() + '|' + (docLuc ? docLuc.getTime() : 0);
+    const kc = khoangCS();
+    const k = state.period + '|' + ngayKy() + '|' + kc.tu + '|' + kc.den + '|' + (docLuc ? docLuc.getTime() : 0);
     if (k === khoaNap || !coLive()) return;
     khoaNap = k;
     nhapVaoApp();
@@ -661,7 +775,7 @@
   });
   /* Đổi kỳ thì nạp lại số của đúng kỳ đó, không để kỳ này mượn số kỳ kia. */
   document.addEventListener('click', event => {
-    if (!event.target.closest('[data-action="period"]')) return;
+    if (!event.target.closest('[data-action="period"],[data-action="ky-chon"]')) return;
     window.setTimeout(() => { nhapVaoApp(); save(); render(); }, 0);
   });
   window.setInterval(() => {
@@ -671,7 +785,7 @@
   }, LAM_MOI);
 
   window.CARDIY_CHI_SO = {doc: () => lamMoi(), bang: () => bangTuan(), bangThang: () => bangThang,
-    loi: () => loi, canhBao: () => canhBao, tuan: () => soTuan(), ngayKy: ngayKy, coLive: coLive,
+    loi: () => loi, canhBao: () => canhBao, khoang: () => khoangCS(), ky: () => kyNgay(), ngayKy: ngayKy, coLive: coLive,
     dangAn: () => [...an], uuTien: () => [...uuTien], goiY: () => GOI_Y_4DX.slice()};
   lamMoi();
 }

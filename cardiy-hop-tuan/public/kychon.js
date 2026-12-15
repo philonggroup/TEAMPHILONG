@@ -17,7 +17,7 @@
     {ma:'homnay',  ten:'Hôm nay',          kho:'week',    ngayCong:1},
     {ma:'homqua',  ten:'Hôm qua',          kho:'week',    ngayCong:1},
     {ma:'bay',     ten:'7 ngày gần nhất',  kho:'week',    ngayCong:6},
-    {ma:'tuannay', ten:'Tuần này',         kho:'week',    ngayCong:6},
+    {ma:'tuannay', ten:'Tuần họp',         kho:'week',    ngayCong:6},
     {ma:'tuchon',  ten:'Tự chọn',          kho:'week',    ngayCong:6},
     {ma:'thang',   ten:'Tháng',            kho:'month',   ngayCong:26},
     {ma:'quy',     ten:'Quý',              kho:'quarter', ngayCong:78},
@@ -49,9 +49,22 @@
     else if (k.ma === 'homqua') { tu = den = congNgay(nay,-1); nhan = 'hôm qua ' + tu.slice(8,10) + '/' + tu.slice(5,7); }
     else if (k.ma === 'bay') { tu = congNgay(nay,-6); nhan = '7 ngày gần nhất'; }
     else if (k.ma === 'tuannay') {
-      const d = tuIso(nay); const th = (d.getUTCDay() + 6) % 7;      /* thứ hai = 0 */
-      tu = congNgay(nay, -th); den = congNgay(tu, 6);
-      nhan = 'tuần này ' + tu.slice(8,10) + '/' + tu.slice(5,7) + ' → ' + den.slice(8,10) + '/' + den.slice(5,7);
+      /* Tracy báo 15/12/2026: số phải chạy theo đúng tuần của BUỔI HỌP
+         (tiêu đề "Tuần 2 tháng 12 · 07/12–13/12"), không theo hôm nay.
+         Mốc = ngày của buổi họp đang mở; chưa có buổi thì mới lấy hôm nay.
+         Cắt tuần bằng tuanThang() của app.js — cùng một luật với tiêu đề:
+         mở bằng thứ Hai, tuần đầu / cuối cắt về trong tháng. */
+      let moc = nay;
+      try {
+        const s = data().session;
+        if (s && /^\d{4}-\d{2}-\d{2}$/.test(s.date || '')) moc = s.date;
+      } catch (e) {}
+      const t = tuanThang(moc);
+      tu = t.nam + '-' + t.tu.slice(3,5) + '-' + t.tu.slice(0,2);
+      den = t.nam + '-' + t.den.slice(3,5) + '-' + t.den.slice(0,2);
+      const so = Math.round((tuIso(den) - tuIso(tu)) / 86400000) + 1;
+      ngayCong = Math.max(1, Math.round(so * 6 / 7));
+      nhan = 'tuần ' + t.so + ' tháng ' + t.thang + ' · ' + t.tu + ' → ' + t.den;
     } else if (k.ma === 'tuchon') {
       tu = chon.tu || nay; den = chon.den || nay;
       if (den < tu) { const t = tu; tu = den; den = t; }
