@@ -32,7 +32,9 @@
     /đặt lịch/i,
     /thước lái/i
   ];
-  var NGAY_THANG = 30;
+  var HOM = new Date();
+  var THANG = HOM.getMonth() + 1, NAM = HOM.getFullYear();
+  var NGAY_THANG = new Date(NAM, THANG, 0).getDate();
 
   function so(v) {
     v = (v || '').replace(/[^0-9,.\-]/g, '');
@@ -115,16 +117,16 @@
       var d = kq.chi[i];
       if (!d || !d.kpi || d.dat === null) {
         el.textContent = '—'; el.style.color = '#9AA7B5';
-        el.title = 'Tháng 11: tab không có chỉ số này';
+        el.title = 'Tháng ' + THANG + ': tab không có chỉ số này';
         continue;
       }
       var p = d.dat / d.kpi * 100;
       el.textContent = Math.round(p) + '%';
       el.style.color = (nhip <= 0) ? '#2F75B5'
         : (p >= nhip ? '#1E6B3A' : (p >= nhip * 0.8 ? '#6B4500' : '#B42318'));
-      el.title = 'Luỹ kế tháng 11: '
+      el.title = 'Luỹ kế tháng ' + THANG + ': '
         + Math.round(d.dat).toLocaleString('vi-VN') + ' / ' + Math.round(d.kpi).toLocaleString('vi-VN')
-        + ' · số tới ngày ' + kq.ngay + '/11 · nhịp đúng ' + Math.round(nhip) + '%';
+        + ' · số tới ngày ' + kq.ngay + '/' + THANG + ' · nhịp đúng ' + Math.round(nhip) + '%';
     }
   }
   function loiMan(manId, msg) {
@@ -161,6 +163,14 @@
     donDemo();
     Object.keys(FILE).forEach(function (manId) {
       var n = FILE[manId];
+      /* Từ 2027 nguồn là file X10: số tháng do API trả về (file CN1, CN3
+         không mở công khai nên trang không đọc CSV trực tiếp được). */
+      if (NAM >= 2027) {
+        var tq = window.DU_LIEU && window.DU_LIEU.thang_so;
+        if (tq && tq[MA_CN[manId]]) veMan(manId, tq[MA_CN[manId]]);
+        else if (window.DU_LIEU) loiMan(manId, 'API chưa đọc file X10 · cần cập nhật Apps Script');
+        return;
+      }
       fetch('https://docs.google.com/spreadsheets/d/' + n.id + '/gviz/tq?tqx=out:csv&gid=' + n.gid + '&_=' + Date.now(), { cache: 'no-store' })
         .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
         .then(function (t) {
@@ -173,4 +183,8 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tai);
   else tai();
   setInterval(tai, 180000);
+  /* 2027: vẽ lại ngay khi API trả số */
+  if (NAM >= 2027) {
+    var cho = setInterval(function () { if (window.DU_LIEU) { clearInterval(cho); tai(); } }, 1000);
+  }
 })();

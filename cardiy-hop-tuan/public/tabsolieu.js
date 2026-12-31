@@ -152,9 +152,10 @@
     var tDT = tong(K.DT);
     if (tDT && tDT.dat) {
       [['Lốp & bánh xe', K.LOP], ['Bảo dưỡng định kỳ', K.BDSC],
-       ['Sửa chữa', K.DV]].forEach(function (x) {
-        var o = nhanTrong(sec, x[0]);
+       ['Dịch vụ', K.DV]].forEach(function (x) {
+        var o = nhanTrong(sec, x[0]) || (x[0] === 'Dịch vụ' ? nhanTrong(sec, 'Sửa chữa') : null);
         if (!o) return;
+        if (x[0] === 'Dịch vụ') o.textContent = 'Dịch vụ';
         var t = tong(x[1]);
         var e = o.nextElementSibling || (o.parentNode && o.parentNode.children[1]);
         if (e && t && t.dat !== null) {
@@ -168,6 +169,25 @@
   function veChiNhanh() {
     var sec = document.getElementById('sc-TabChiNhanh');
     if (!sec || !window.PLG_THANG) return;
+    /* theo đúng chi nhánh đang chọn trên tab, không luôn cộng cả ba */
+    var chonCN = 'TAT';
+    try { chonCN = localStorage.getItem('plg.tab.cn') || 'TAT'; } catch (e) { }
+    var CN = chonCN === 'TAT' ? ['CN1', 'CN2', 'CN3'] : [chonCN];
+    function tong(k) {
+      var kpi = 0, dat = 0, co = 0;
+      CN.forEach(function (ma) {
+        var d = so(ma, k);
+        if (!d) return;
+        kpi += d.kpi; if (d.dat !== null) dat += d.dat;
+        co++;
+      });
+      return co ? { kpi: kpi, dat: dat, soCN: co } : null;
+    }
+    var tieuCay = $$('div,span', sec).filter(function (e) {
+      return e.children.length === 0 && /^CÂY PHÂN RÃ/.test(gon(e.textContent));
+    })[0];
+    if (tieuCay) tieuCay.textContent = 'CÂY PHÂN RÃ · LUỸ KẾ THÁNG · '
+      + (chonCN === 'TAT' ? 'CẢ 3 CHI NHÁNH' : TEN[chonCN]);
 
     /* cây phân rã doanh thu — toàn hệ thống */
     var dt = tong(K.DT), xong = tong(K.XONG), tb = tong(K.TB), lich = tong(K.LICH);
@@ -212,9 +232,10 @@
 
     /* doanh thu theo nhóm dịch vụ */
     [['Lốp & bánh xe', K.LOP], ['Bảo dưỡng định kỳ', K.BDSC],
-     ['Sửa chữa', K.DV]].forEach(function (x) {
-      var o = nhanTrong(sec, x[0]);
+     ['Dịch vụ', K.DV]].forEach(function (x) {
+      var o = nhanTrong(sec, x[0]) || (x[0] === 'Dịch vụ' ? nhanTrong(sec, 'Sửa chữa') : null);
       if (!o) return;
+      if (x[0] === 'Dịch vụ') o.textContent = 'Dịch vụ';
       var hs = o.nextElementSibling;
       var t = tong(x[1]);
       if (hs && t && hs.children.length) {

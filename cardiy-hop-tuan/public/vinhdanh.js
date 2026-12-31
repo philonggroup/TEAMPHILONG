@@ -664,3 +664,13 @@ function khoiDong(){
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', khoiDong);
 else khoiDong();
 })();
+
+/* Bảng nhân sự đang đọc tab T12/2026. Sang 2027 ghi rõ trên màn để không
+   ai tưởng là số mới (file X10 chưa được nối cho bảng này). */
+(function () {
+  if (new Date().getFullYear() < 2027) return;
+  setInterval(function () {
+    var b = document.querySelector('#sc-GB4VinhDanh .pl-badge-nguon');
+    if (b) { b.textContent = 'SỐ THÁNG 12/2026 · CHƯA NỐI X10'; b.style.background = '#FFF2CC'; b.style.color = '#6B4500'; }
+  }, 1500);
+})();

@@ -24,8 +24,13 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
-  function lay(k, md) { try { var v = localStorage.getItem('plg.b6.' + k); return v === null ? md : v; } catch (e) { return md; } }
-  function ghi(k, v) { try { localStorage.setItem('plg.b6.' + k, v); } catch (e) { } }
+  /* sửa tại họp lưu theo từng tuần, để chỉnh sửa tuần cũ không đè lên số của app */
+  function khoaTuan() {
+    var t = window.DU_LIEU && window.DU_LIEU.tuan;
+    return 'plg.b6.' + (t && t.ma ? t.ma + '/' + window.DU_LIEU.nam : 'cho') + '.';
+  }
+  function lay(k, md) { try { var v = localStorage.getItem(khoaTuan() + k); return v === null ? md : v; } catch (e) { return md; } }
+  function ghi(k, v) { try { localStorage.setItem(khoaTuan() + k, v); } catch (e) { } }
 
   /* khoá ổn định cho một việc, để trạng thái cam kết không trôi khi đổi thứ tự */
   function khoaViec(v) {
@@ -170,6 +175,20 @@
     return ra;
   }
 
+  /* ---------- 2b. hành động giải trình ở Bước 3 ---------- */
+  function docGiaiTrinh() {
+    var ra = [];
+    [['GB3BinhDuong', 'CN1'], ['GB3BinhPhuoc', 'CN2'], ['GB3ChiNhanh3', 'CN3']].forEach(function (x) {
+      function o(ten) {
+        try { return gon(localStorage.getItem('plg.giaitrinh.' + x[0] + '.' + ten) || ''); } catch (e) { return ''; }
+      }
+      if (!o('Làm gì')) return;
+      ra.push({ lam: o('Làm gì'), ai: o('Ai'), han: o('Hạn'), do: o('Đo bằng'),
+                tt: 'Chốt tại họp', cn: x[1], nguon: 'Bước 3' });
+    });
+    return ra;
+  }
+
   /* ---------- 3. việc gõ thêm tại họp ---------- */
   function docThem() {
     var n = parseInt(lay('them.n', '0'), 10) || 0, ra = [];
@@ -220,7 +239,7 @@
     if (!than) return;
     /* việc từ file giữ nguyên; chiến lược Bước 5 và việc gõ thêm bị bỏ nếu đã có */
     var tat = DS.slice();
-    docTick().concat(docThem()).forEach(function (v) {
+    docTick().concat(docGiaiTrinh(), docThem()).forEach(function (v) {
       if (!trungVoi(tat, v)) tat.push(v);
     });
     /* giữ bản gốc để khoá không đổi, rồi áp các ô đã sửa tay tại họp */
@@ -408,11 +427,14 @@
   /* ---------- 6b. gom danh sách việc đang hiển thị ---------- */
   function dsHienTai() {
     var tat = DS.slice();
-    docTick().concat(docThem()).forEach(function (v) { if (!trungVoi(tat, v)) tat.push(v); });
+    docTick().concat(docGiaiTrinh(), docThem()).forEach(function (v) { if (!trungVoi(tat, v)) tat.push(v); });
     tat = tat.map(function (v) { if (!v.goc) v.goc = v.lam; return apSua(v); });
     return tat.filter(function (v) { return cnDang === 'TAT' || v.cn === cnDang; });
   }
   function tuanQuy() {
+    /* cùng mã tuần với API (camKet_ lọc theo mã này), nếu không việc đã chốt sẽ không đọc lại được */
+    var tg = window.DU_LIEU && window.DU_LIEU.tuan;
+    if (tg && tg.ma) return tg.ma;
     /* ưu tiên số tuần đang hiện ở Bước 7, nếu chưa có thì tính tuần ISO
        từ ngày hệ thống để không bao giờ ghi biên bản thiếu số tuần */
     var e = document.querySelector('[data-k7="tuan"]')

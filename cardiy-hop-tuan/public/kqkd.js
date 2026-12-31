@@ -11,9 +11,9 @@
    ════════════════════════════════════════════════════════════════════ */
 (function () {
   var FILE = {
-    CN1: { id: '1b2wcIrwdzgt1Sd67BbUMQTiOe4PFj1ShoSSzqS4x8sc', kqkd: '2033282698', dg6: '2095848811' },
-    CN2: { id: '1O8f-5602r5YB23MFHsLN8QZt9BZQOnV3abm8k8Kgn0k', kqkd: '839530373',  dg6: '299905825'  },
-    CN3: { id: '1B2eNY8T4iSf0E-UjGOmM30dcxqBOb6VZk1R4A4pXrVc', kqkd: '693579054',  dg6: '1349929061' }
+    CN1: { id: '1b2wcIrwdzgt1Sd67BbUMQTiOe4PFj1ShoSSzqS4x8sc', kqkd: '33142223', dg6: '2095848811' },
+    CN2: { id: '1O8f-5602r5YB23MFHsLN8QZt9BZQOnV3abm8k8Kgn0k', kqkd: '701694885',  dg6: '299905825'  },
+    CN3: { id: '1B2eNY8T4iSf0E-UjGOmM30dcxqBOb6VZk1R4A4pXrVc', kqkd: '1176048105',  dg6: '1349929061' }
   };
   var TEN_CN = { CN1: 'PHI LONG 1', CN2: 'PHI LONG 2', CN3: 'PHI LONG 3' };
   var DU = { kqkd: {}, dg6: {} };
@@ -138,6 +138,12 @@
   function tai() {
     Object.keys(FILE).forEach(function (ma) {
       var n = FILE[ma];
+      /* tab KQKD và đánh giá ở đây là của 2026; sang 2027 không hiện số cũ */
+      if (new Date().getFullYear() >= 2027) {
+        DU.kqkd[ma] = { loi: 'chưa nối file X10 2027' };
+        DU.dg6[ma] = { loi: 'chưa nối file X10 2027' };
+        return;
+      }
       [['kqkd', n.kqkd], ['dg6', n.dg6]].forEach(function (x) {
         fetch('https://docs.google.com/spreadsheets/d/' + n.id + '/gviz/tq?tqx=out:csv&gid='
               + x[1] + '&_=' + Date.now(), { cache: 'no-store' })

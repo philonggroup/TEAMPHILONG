@@ -140,7 +140,10 @@
     doThe(sec, 'Doanh thu (tr)',            dt ? dt.dat : null,  dt ? dt.kpi : null,  'tr');
     doThe(sec, 'Xe vào xưởng',              vao ? vao.dat : null, vao ? vao.kpi : null, '');
     doThe(sec, 'Phiếu kiểm tra an toàn',    atx ? atx.dat : null, atx ? atx.kpi : null, '');
-    doThe(sec, 'Hẹn ngày mai',              lich ? lich.dat : null, lich ? lich.kpi : null, '');
+    var nhanLich = nhanTrong(sec, 'Đặt lịch trong tháng') ? 'Đặt lịch trong tháng' : 'Hẹn ngày mai';
+    doThe(sec, nhanLich, lich ? lich.dat : null, lich ? lich.kpi : null, '');
+    var oLich = nhanTrong(sec, nhanLich);
+    if (oLich) oLich.textContent = 'Đặt lịch trong tháng';
     var tieu = $$('div,span', sec).filter(function (e) {
       return e.children.length === 0 && /^HÔM NAY/.test(gon(e.textContent));
     })[0];
@@ -170,7 +173,12 @@
     /* đội ngũ hôm nay — người của chi nhánh đang chọn */
     var ns = window.PLG_NHANSU;
     if (ns) {
-      var ds = (ns.kd || []).concat(ns.kt || []).filter(function (p) { return p.cn === ma; });
+      var daCo = {};
+      var ds = (ns.kd || []).concat(ns.kt || []).filter(function (p) {
+        if (p.cn !== ma || daCo[p.ten]) return false;   /* một người chỉ hiện một dòng */
+        daCo[p.ten] = 1;
+        return true;
+      });
       var o = $$('div,span', sec).filter(function (e) {
         return e.children.length === 0 && /^ĐỘI NGŨ/.test(gon(e.textContent));
       })[0];
@@ -218,7 +226,8 @@
       o.nextElementSibling.children[0].style.fontSize = '13px';
       if (b2) { b2.style.fontSize = '10px'; b2.style.color = '#B4600A'; }
     }
-    doThe(sec, 'Hẹn ngày mai', ai.luot || null, null, '');
+    /* file KPI chưa có lịch hẹn theo người — trước đây lấy nhầm số lượt xe */
+    doThe(sec, 'Hẹn ngày mai', null, null, '');
 
     /* dòng tóm tắt tuần */
     var t = $$('div,span', sec).filter(function (x) {
@@ -307,6 +316,21 @@
     the('Khiếu nại', '—', 'chi nhánh tự nhập ở bước 3');
     the('Khách quay lại 90 ngày', '—', 'file chưa có chỉ số này');
   }
+
+  /* các khối chưa có nguồn là dữ liệu dựng sẵn — ghi rõ để không ai gọi nhầm */
+  function veViDu() {
+    [['DTTuVan', /^(BÁO GIÁ CHỜ KHÁCH QUYẾT|CƠ HỘI KỸ THUẬT VIÊN CHUYỂN SANG|GHI NHẬN TUẦN NÀY)$/],
+     ['DTKyThuat', /^(XE ĐANG CHỜ TÔI|ONE TEAM · TUẦN NÀY)$/],
+     ['DTQuanLy', /^TRƯỚC GIAO BAN/]].forEach(function (x) {
+      var sec = document.getElementById('sc-' + x[0]);
+      if (!sec) return;
+      $$('div,span', sec).forEach(function (e) {
+        if (e.children.length || !x[1].test(gon(e.textContent))) return;
+        e.textContent = gon(e.textContent) + ' · VÍ DỤ MINH HOẠ';
+      });
+    });
+  }
+  setInterval(veViDu, 2000);
 
   /* ---------- badge ---------- */
   function veBadge() {

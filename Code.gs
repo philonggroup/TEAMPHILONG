@@ -24,6 +24,14 @@ var CHI_NHANH = [
   { ma: 'CN3', file: '1B2eNY8T4iSf0E-UjGOmM30dcxqBOb6VZk1R4A4pXrVc' }
 ];
 
+/* Từ 01/01/2027 số liệu họp lấy từ 3 file X10 */
+var CHI_NHANH_2027 = [
+  { ma: 'CN1', file: '1bm4ZuQr8rT4WK1jEaEXbMFJKwuIVxIHcd4T4OHVrIUE' },
+  { ma: 'CN2', file: '1wWzVSz76tgTe8K2Abf3vitRBCqifwxNlJGmZcmHwO0M' },
+  { ma: 'CN3', file: '19LxtC-kBJd9m6Su5RZxMaUxyVVMn09MFo7rKJWqfrZ4' }
+];
+function dsChiNhanh_(nam) { return nam >= 2027 ? CHI_NHANH_2027 : CHI_NHANH; }
+
 /* Tên tab KPI ngày. Mỗi tháng Google Sheet đổi đuôi T11 → T12 …
    Script thử lần lượt các mẫu dưới đây nên KHÔNG phải sửa code khi sang tháng mới. */
 var MAU_TEN_TAB = [
@@ -75,7 +83,16 @@ function nhanTuan_(n, thang, nam) {
 }
 function hai_(n) { return (n < 10 ? '0' : '') + n; }
 
-function moTab_(ss, thang) {
+function moTab_(ss, thang, nam) {
+  if (nam >= 2027) {
+    /* tên tab: ' 2027 BÁO CÁO KPI NGÀY T1' (CN2 có thêm đuôi QLCN) */
+    var mau = new RegExp('^' + nam + ' BÁO CÁO KPI NGÀY T' + thang + '(?!\\d)');
+    var tat = ss.getSheets();
+    for (var k = 0; k < tat.length; k++) {
+      if (mau.test(tat[k].getName().toUpperCase().replace(/\s+/g, ' ').trim())) return tat[k];
+    }
+    return null;                 /* không lấy nhầm tab của năm khác */
+  }
   for (var i = 0; i < MAU_TEN_TAB.length; i++) {
     var ten = MAU_TEN_TAB[i].replace('{T}', String(thang));
     var sh = ss.getSheetByName(ten);
@@ -97,16 +114,20 @@ function toanCanh_(p) {
   var nam = Number(Utilities.formatDate(nay, MUI_GIO, 'yyyy'));
   var tuan = p.tuan ? Number(p.tuan) : soTuan_(new Date(Utilities.formatDate(nay, MUI_GIO, 'yyyy/MM/dd')));
 
-  var dsCN = [], canhBao = [];
-  CHI_NHANH.forEach(function (cn) {
+  var dsCN = [], canhBao = [], thangSo = {};
+  var ngayHop = Number(Utilities.formatDate(nay, MUI_GIO, 'd'));
+  dsChiNhanh_(nam).forEach(function (cn) {
     var o = { ma: cn.ma, dong: {} };
     try {
       var ss = SpreadsheetApp.openById(cn.file);
-      var sh = moTab_(ss, thang);
+      var sh = moTab_(ss, thang, nam);
       if (!sh) { canhBao.push(cn.ma + ': không tìm thấy tab KPI ngày tháng ' + thang); dsCN.push(o); return; }
       o.tab = sh.getName();
       var vung = sh.getRange(1, 1, Math.min(31, sh.getLastRow()), Math.min(24, sh.getLastColumn())).getValues();
-      var c = cotTuan_(tuan);
+      /* mỗi file chia tuần một kiểu: đọc khoảng ngày ở dòng 2 để chọn đúng cột */
+      var tuanCN = p.tuan ? tuan : (tuanTheoTieuDe_(vung[1], ngayHop) || tuan);
+      var c = cotTuan_(tuanCN);
+      thangSo[cn.ma] = docThang_(sh, ngayHop);
       DONG_CAN.forEach(function (r) {
         var hang = vung[r - 1];
         if (!hang) return;
@@ -154,9 +175,48 @@ function toanCanh_(p) {
     kh90: kh90An_(),
     viec_tuan_truoc: viecTuanTruoc_(),
     cam_ket: camKet_('T' + tuan + '/' + thang),
+    thang_so: thangSo,
     chuan_bi: chuanBi_(),
     canh_bao: canhBao
   };
+}
+
+function tuanTheoTieuDe_(dong2, ngay) {
+  for (var j = 0; j < dong2.length; j++) {
+    var m = String(dong2[j]).match(/TUẦN\s*(\d)\s*·\s*(\d{1,2})\s*[–-]\s*(\d{1,2})/i);
+    if (m && ngay >= Number(m[2]) && ngay <= Number(m[3])) return Number(m[1]);
+  }
+  return 0;
+}
+
+/* Số luỹ kế tháng và số từng ngày, cùng cấu trúc mà thangdandat.js dùng */
+function docThang_(sh, ngay) {
+  var R = sh.getRange(1, 1, Math.min(31, sh.getLastRow()), sh.getLastColumn()).getValues();
+  var DO = [/DOANH\s*THU\s*M[ỤU]C\s*TIÊU/i, /DT l[ốo]p/i, /DT (d[ịi]ch v[ụu]|khác)/i,
+            /BD\s*[-+]\s*SC|NTP/i, null, /DT trung b[ìi]nh/i, /Lượt xe vào xưởng/i,
+            /Lượt xe hoàn tất/i, /Tỷ lệ chuyển đổi/i, /kiểm tra ATX/i, /Báo\s*Gi[áa]/i,
+            /Cuộc gọi/i, /đặt lịch/i, /thước lái/i];
+  var cotNgay = {}, tieuDe = R[2] || [];
+  for (var j = 23; j < tieuDe.length; j++) {
+    var h = tieuDe[j];
+    var d = h instanceof Date ? Number(Utilities.formatDate(h, MUI_GIO, 'd'))
+                              : Number((String(h).match(/^(\d{1,2})\//) || [])[1]);
+    if (d) cotNgay[d] = j;
+  }
+  function o(v) { return (v === '' || v === null || v === undefined) ? null : so_(v); }
+  var chi = {}, theo = {};
+  for (var i = 3; i < R.length; i++) {
+    var khoa = String(R[i][0]) + ' ' + String(R[i][1]);
+    for (var k = 0; k < DO.length; k++) {
+      if (!DO[k] || chi[k] !== undefined || !DO[k].test(khoa)) continue;
+      chi[k] = { kpi: o(R[i][20]), dat: o(R[i][22]) };     /* cột U, W */
+      var m = {};
+      for (var d2 in cotNgay) m[d2] = o(R[i][cotNgay[d2]]);
+      theo[k] = m;
+      break;
+    }
+  }
+  return { ngay: ngay, chi: chi, theo: theo, soNgayCo: Object.keys(cotNgay).length };
 }
 
 function so_(v) {
