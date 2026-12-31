@@ -1,9 +1,9 @@
 'use strict';
 
 const PREFIX = 'cardiy-meeting-';
-const CACHE = PREFIX+'v99';
+const CACHE = PREFIX+'v100';
 const FILES = [
-  './index.html','./plg-plan-love-grow.png','./manifest.webmanifest','./app-180.png','./app-192.png','./app-512.png',
+  './index.html','./manhinh.html','./plg-plan-love-grow.png','./manifest.webmanifest','./app-180.png','./app-192.png','./app-512.png',
 ];
 const appUrl = path=>new URL(path,self.registration.scope).href;
 const assets = new Set(FILES.map(appUrl));

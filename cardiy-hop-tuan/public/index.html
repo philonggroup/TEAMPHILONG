@@ -102,9 +102,9 @@ body.an #mo{display:block}
     var m = hienTai();
     danhDau(m);
     var w = khung.contentWindow;
-    if (w && /giaoban\.html/.test(w.location.pathname)) {
+    if (w && /manhinh\.html/.test(w.location.pathname)) {
       if (w.location.hash !== '#' + m) w.location.hash = m;
-    } else khung.src = '../../giaoban.html#' + m;
+    } else khung.src = 'manhinh.html' + location.search + '#' + m;
   }
   khung.addEventListener('load', function () {
     var d = khung.contentDocument;
