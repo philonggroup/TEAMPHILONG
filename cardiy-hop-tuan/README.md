@@ -4,7 +4,12 @@ Mã nguồn app điều hành họp tuần / tháng / quý / năm của Phi Long
 
 **Chạy thật tại:** https://philonggroup.github.io/TEAMPHILONG/cardiy-hop-tuan/public/index.html
 
-## Khung họp chuẩn (Tracy chốt 07/12/2026)
+## Giao diện hiện tại (31/12/2026)
+
+`public/index.html` chỉ gồm menu trái 18 mục (9 bước giao ban · 3 tab · 3 màn điện thoại), mở `giaoban.html`.
+Các mô tả bên dưới là của bản cũ, không còn được `index.html` nạp.
+
+## Khung họp cũ (Tracy chốt 07/12/2026)
 
 Chép đúng 100% màn **Họp Tuần (L10)** trên workspace Simplamo của Phi Long — 7 phần / 90 phút:
 

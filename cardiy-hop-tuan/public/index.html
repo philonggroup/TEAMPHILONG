@@ -3,181 +3,136 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Điều hành họp nhanh theo tuần, tháng, quý và năm của CARDIY.">
+<meta name="description" content="Giao ban tuần Phi Long Auto.">
 <title>CARDIY | Họp nhanh</title>
 <meta name="theme-color" content="#0c203f">
 <meta name="apple-mobile-web-app-title" content="CARDIY">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="app-192.png" type="image/png">
 <link rel="apple-touch-icon" href="app-180.png">
-<link rel="stylesheet" href="style.css">
-<script src="vendor/jszip.min.js" defer></script>
-<script src="excel.js" defer></script>
-<script src="icons.js" defer></script>
-<script src="awards.js" defer></script>
-<script src="vision-form.js" defer></script>
-<script src="annual-plan.js" defer></script>
-<script src="strategy-excel.js" defer></script>
-<script src="swot.js" defer></script>
-<script src="app.js" defer></script>
-<script src="excel-ui.js" defer></script>
-<script src="assistant.js" defer></script>
-<script src="install.js" defer></script>
-<script src="nguon.js" defer></script>
-<script src="sheet-sync.js" defer></script>
-<script src="task-preview.js" defer></script>
-<script src="vieclive.js" defer></script>
-<script src="nhansu.js" defer></script>
-<script src="chiso.js" defer></script>
-<script src="cn1-meeting.js" defer></script>
-<script src="kychon.js" defer></script>
-<script src="vinhdanh.js" defer></script>
-<script src="giaoban.js" defer></script>
-<script src="bienban.js" defer></script>
-<script src="dangnhap.js" defer></script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+body{display:flex;height:100dvh;overflow:hidden;background:#f4f6f9}
+#menu{width:280px;flex:none;background:#0c203f;color:#fff;display:flex;flex-direction:column;min-height:0}
+#menu img{width:110px;height:auto;margin:14px auto 6px;border-radius:8px}
+#ds{flex:1;overflow:auto;padding:0 10px}
+#ds h2{font-size:12px;color:#8ea6c6;margin:16px 8px 6px;font-weight:700}
+#ds a{display:block;padding:9px 10px;border-radius:8px;color:#e8eef7;text-decoration:none;font-size:14px;line-height:1.35}
+#ds a:hover{background:#17365d}
+#ds a[aria-current="page"]{background:#2f6fd6;color:#fff;font-weight:700}
+#menu button,#mo{font:inherit;font-weight:700;font-size:13px;border:1px solid #2f4a70;background:#17365d;color:#fff;border-radius:8px;padding:9px 12px;cursor:pointer}
+.chan{display:flex;gap:8px;padding:10px}
+.chan button{flex:1}
+#khung{flex:1;border:0;min-width:0;height:100%}
+#mo{position:fixed;left:8px;bottom:8px;z-index:5;display:none}
+body.an #menu{display:none}
+body.an #mo{display:block}
+@media (max-width:760px){
+  #menu{position:fixed;inset:0 auto 0 0;z-index:10;width:min(300px,86vw);box-shadow:0 0 30px rgba(0,0,0,.4)}
+}
+</style>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
-    <a class="brand" href="#" data-view="overview" aria-label="Phi Long Group, tổng quan">
-      <img class="brand-logo" src="plg-plan-love-grow.png" width="1254" height="1254" alt="PLG — PLAN • LOVE • GROW">
-    </a>
-    <div class="side-body"><p class="nav-label">ĐIỀU HÀNH CUỘC HỌP</p><nav id="nav" aria-label="Điều hướng chính"></nav></div>
-    <div class="sidebar-foot"><span class="avatar">PL</span><div><strong>Đội vận hành</strong><small>Phi Long Auto</small></div></div>
-  </aside>
-  <div class="main">
-    <header class="top">
-      <div class="breadcrumbs"><span>Điều hành</span><span aria-hidden="true">/</span><strong id="crumb">Tổng quan</strong></div>
-      <div class="top-controls">
-        <label class="select-label"><span class="sr">Chi nhánh</span><select id="branch"><option>PHI LONG 1 · CN1</option><option>PHI LONG 2 · CN2</option><option>PHI LONG 3 · CN3</option><option>Họp chung 3 chi nhánh</option></select></label>
-        <button class="button assistant-trigger" id="open-assistant" data-cardiy-icon="assistant" type="button" aria-haspopup="dialog">Trợ lý ô tô</button>
-        <button class="button secondary" id="install-app" data-cardiy-icon="install" type="button" aria-haspopup="dialog" hidden>Cài app</button>
-        <button class="button secondary" id="open-sheet" data-cardiy-icon="cloud" type="button" aria-haspopup="dialog"><span id="sheet-button-label">Nguồn chuẩn</span></button>
-        <span class="avatar top-avatar" title="Đội vận hành">PL</span>
-      </div>
-    </header>
-    <nav class="topnav" id="topnav" aria-label="Điều hướng nhanh"></nav>
-    <main id="workspace">
-      <div id="content"></div>
-      <p class="storage" id="storage">Dữ liệu mẫu · Tự lưu trên trình duyệt này</p>
-    </main>
-  </div>
-</div>
-<dialog id="editor">
-  <form id="edit-form">
-    <div class="panel-head"><h2 id="edit-title"></h2><button class="icon-button" id="close-editor" type="button" aria-label="Đóng">×</button></div>
-    <div class="fields" id="fields"></div>
-    <div class="form-actions"><button type="button" id="cancel" class="button secondary">Hủy</button><button class="button primary" type="submit">Lưu</button></div>
-  </form>
-</dialog>
-<dialog id="auto-assistant" aria-labelledby="auto-assistant-title">
-  <div class="panel-head">
-    <div><h2 id="auto-assistant-title">Trợ lý ô tô</h2><p>Soạn câu hỏi để hỏi trên ChatGPT.</p></div>
-    <button class="icon-button" id="close-assistant" type="button" aria-label="Đóng trợ lý">×</button>
-  </div>
-  <div class="assistant-body">
-    <div class="assistant-topics" role="group" aria-label="Câu hỏi gợi ý">
-      <button class="button secondary" type="button" data-question="reception" data-cardiy-icon="car">Tiếp nhận xe</button>
-      <button class="button secondary" type="button" data-question="service" data-cardiy-icon="tire">Lốp &amp; bảo dưỡng</button>
-      <button class="button secondary" type="button" data-question="handover" data-cardiy-icon="tasks">Bàn giao ca</button>
-      <button class="button secondary" type="button" data-question="customer" data-cardiy-icon="news">Chăm sóc khách hàng</button>
-    </div>
-    <label for="assistant-question">Câu hỏi của bạn</label>
-    <textarea id="assistant-question" rows="4" maxlength="1600" placeholder="Ví dụ: Khi khách báo xe bị rung, cố vấn cần hỏi thêm những thông tin gì?"></textarea>
-    <p class="assistant-hint">Chỉ mô tả tình huống. Bỏ tên, số điện thoại và biển số của khách.</p>
-    <p id="assistant-status" role="status"></p>
-    <div class="assistant-actions">
-      <button class="button primary" id="copy-assistant" type="button" disabled>Sao chép câu hỏi</button>
-      <a class="button secondary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Mở ChatGPT</a>
-    </div>
-  </div>
-</dialog>
-<dialog id="install-help" aria-labelledby="install-title">
-  <div class="panel-head">
-    <h2 id="install-title">Cài CARDIY Họp nhanh</h2>
-    <form method="dialog"><button class="icon-button" aria-label="Đóng hướng dẫn cài đặt">×</button></form>
-  </div>
-  <div class="install-instructions">
-    <p><strong>iPhone</strong> · Mở trong Safari, chọn <strong>Chia sẻ → Thêm vào Màn hình chính</strong>. Bật <strong>Mở dưới dạng ứng dụng web</strong> nếu có, rồi chọn <strong>Thêm</strong>.</p>
-    <p><strong>Android</strong> · Mở trong Chrome, bấm <strong>⋮</strong> rồi chọn <strong>Cài đặt ứng dụng</strong> hoặc <strong>Thêm vào màn hình chính</strong>.</p>
-    <p><strong>Máy tính</strong> · Trong Chrome hoặc Edge, tìm biểu tượng cài ứng dụng trên thanh địa chỉ hoặc trong menu.</p>
-  </div>
-</dialog>
-<dialog id="sheet-dialog" aria-labelledby="sheet-title">
-  <div class="panel-head">
-    <div><h2 id="sheet-title">Nguồn dữ liệu chuẩn</h2><p>Vào: 3 workbook chuẩn CN1 · CN2 · CN3 (live) — Ra: Sheet CARDIY Họp nhanh</p></div>
-    <button class="icon-button" id="close-sheet" type="button" aria-label="Đóng nguồn dữ liệu">×</button>
-  </div>
-  <div class="sheet-dialog-body">
-    <p><strong>Chỉ số đọc live, không gõ tay.</strong> Bấm <strong>Đọc số liệu live từ nguồn</strong> để lấy chỉ số tuần · tháng · quý · 6 tháng và mục tiêu 90 ngày thẳng từ 3 workbook hệ thống chuẩn của chi nhánh. Sau khi họp xong, bấm <strong>Lưu lên Google Sheets</strong> để ghi biên bản, việc chốt, vấn đề IDS và điểm họp xuống Sheet nguồn chuẩn. Muốn sửa chỉ tiêu hay số thực đạt thì sửa ở workbook chi nhánh, không sửa trong app.</p>
-    <p id="sheet-status" role="status"></p>
-    <div class="sheet-actions">
-      <button class="button secondary" id="load-sheet" type="button">Đọc số liệu live từ nguồn</button>
-      <button class="button primary" id="save-sheet" type="button" hidden>Lưu lên Google Sheets</button>
-      <a class="button secondary" id="sheet-sign-in" target="_top" href="/signin-with-chatgpt?return_to=%2F%3Fsheet%3D1" hidden>Đăng nhập ChatGPT</a>
-      <button class="button secondary" id="leave-sheet" type="button" hidden>Về dữ liệu trên máy</button>
-    </div>
-  </div>
-</dialog>
-<dialog id="cn1-meeting" aria-labelledby="cn1-title">
-  <div class="panel-head">
-    <div><h2 id="cn1-title">Họp PHI LONG 1 (CN1)</h2><p>Số liệu live từ workbook hệ thống chuẩn CN1</p></div>
-    <form method="dialog"><button class="icon-button" aria-label="Đóng bảng họp CN1">×</button></form>
-  </div>
-  <div class="cn1-body">
-    <div class="cn1-controls">
-      <label id="cn1-period-control" hidden>Kỳ xem <select id="cn1-period"></select></label>
-      <button class="button secondary" id="cn1-refresh" type="button">Tải lại số liệu</button>
-      <button class="button secondary" id="cn1-sheet" type="button" hidden>Mở dữ liệu để lưu biên bản</button>
-      <button class="button primary" id="cn1-start" type="button" hidden>Vào họp CN1</button>
-    </div>
-    <p id="cn1-status" role="status"></p>
-    <a class="button primary" id="cn1-signin" href="/signin-with-chatgpt?return_to=%2F%3Fcn1%3D1" target="_top" hidden>Đăng nhập ChatGPT</a>
-    <div id="cn1-content"></div>
-  </div>
-</dialog>
-<dialog id="task-preview" aria-labelledby="task-preview-title">
-  <div class="panel-head">
-    <div><h2 id="task-preview-title">Đồng bộ công việc</h2><p>PHI LONG_GROUP · Tab CONG_VIEC</p></div>
-    <form method="dialog"><button class="icon-button" aria-label="Đóng kiểm tra công việc">×</button></form>
-  </div>
-  <div class="sheet-dialog-body">
-    <label class="task-link-label" for="task-preview-link">Link Google Sheets</label>
-    <input type="url" id="task-preview-link" inputmode="url" placeholder="https://docs.google.com/spreadsheets/…">
-    <div class="sheet-actions">
-      <button class="button secondary" id="task-preview-load" type="button">Đọc từ Google Sheets</button>
-      <button class="button primary" id="task-sync-new" type="button" hidden>Thêm công việc vào Sheet</button>
-      <a class="button secondary" id="task-preview-sign-in" target="_top" href="/signin-with-chatgpt?return_to=%2F%3FtaskPreview%3D1" hidden>Đăng nhập ChatGPT</a>
-    </div>
-    <p id="task-preview-status" role="status"></p>
-    <label id="task-preview-filter" hidden>Chi nhánh
-      <select id="task-preview-branch"><option value="">Cả 3 chi nhánh</option><option>CN1</option><option>CN2</option><option>CN3</option></select>
-    </label>
-    <form id="task-sync-editor" hidden>
-      <h3 id="task-sync-title"></h3>
-      <label id="task-sync-owner" hidden>Người phụ trách<select name="ownerKey"></select></label>
-      <label>Tên công việc<input name="title" required maxlength="300"></label>
-      <label>Hạn hoàn thành<input name="deadline" type="datetime-local" step="1" required></label>
-      <label id="task-sync-state">Trạng thái<select name="status" required><option>Chờ thực hiện</option><option>Đang làm</option><option>Hoàn thành</option></select></label>
-      <label id="task-sync-completion">Ngày hoàn thành<input name="completedAt" type="datetime-local" step="1"></label>
-      <div class="sheet-actions">
-        <button class="button primary" type="submit">Cập nhật vào Sheet</button>
-        <button class="button secondary" id="task-sync-cancel" type="button">Hủy sửa</button>
-      </div>
-      <p id="task-sync-status" role="status"></p>
-    </form>
-    <div id="task-preview-items"></div>
-  </div>
-</dialog>
-<dialog id="award-celebration" aria-labelledby="award-heading">
-  <div class="award-celebration">
-    <div id="award-portrait"></div>
-    <p id="award-criterion"></p>
-    <h2 id="award-heading"></h2>
-    <p class="award-result" id="award-result"></p>
-    <form method="dialog"><button class="button primary">Đóng</button></form>
-  </div>
-</dialog>
-<div id="toast" role="status"></div>
+<nav id="menu" aria-label="Màn giao ban">
+  <img src="plg-plan-love-grow.png" alt="PLG — PLAN • LOVE • GROW">
+  <div id="ds"></div>
+  <div class="chan"><button type="button" id="moi">⟳ Làm mới số</button><button type="button" id="an">Ẩn menu</button></div>
+</nav>
+<button type="button" id="mo">☰ Menu</button>
+<iframe id="khung" title="Màn giao ban"></iframe>
+<script>
+'use strict';
+(function () {
+  var NHOM = [
+    ['9 bước giao ban', [
+      ['GB1CheckIn',   'Bước 1 · Check-in'],
+      ['GB2ViecCu',    'Bước 2 · Việc tuần trước'],
+      ['Main',         'Bước 3 · Toàn cảnh (bấm Chi tiết từng chi nhánh)'],
+      ['GB3BinhDuong', 'Bước 3 · Chi tiết PHI LONG 1'],
+      ['GB3BinhPhuoc', 'Bước 3 · Chi tiết PHI LONG 2'],
+      ['GB3ChiNhanh3', 'Bước 3 · Chi tiết PHI LONG 3'],
+      ['GB4VinhDanh',  'Bước 4 · Vinh danh'],
+      ['GB5HoTro',     'Bước 5 · Cần hỗ trợ'],
+      ['GB6ChotViec',  'Bước 6 · Chốt việc tuần'],
+      ['GB7ThongDiep', 'Bước 7 · Thông điệp tuần'],
+      ['GB8ChamDiem',  'Bước 8 · Chấm điểm họp'],
+      ['GB9Wifle',     'Bước 9 · WIFLE (What I Feel Like Expressing)'],
+    ]],
+    ['Các tab khác', [
+      ['TabChiNhanh',  'Tab Chi nhánh · phân tích sâu'],
+      ['TabKhachHang', 'Tab Khách hàng · CSKH'],
+      ['TabTongKet',   'Tab Tổng kết tháng'],
+    ]],
+    ['Màn điện thoại nhân sự', [
+      ['DTQuanLy',  'Điện thoại · Quản lý chi nhánh'],
+      ['DTTuVan',   'Điện thoại · Tư vấn dịch vụ'],
+      ['DTKyThuat', 'Điện thoại · Kỹ thuật viên'],
+    ]],
+  ];
+
+
+  var khung = document.getElementById('khung');
+  var ds = document.getElementById('ds');
+  var hep = window.matchMedia('(max-width: 760px)');
+  var ma = {};
+  NHOM.forEach(function (nhom) {
+    var h = document.createElement('h2');
+    h.textContent = nhom[0];
+    ds.appendChild(h);
+    nhom[1].forEach(function (muc) {
+      var a = document.createElement('a');
+      a.href = '#' + muc[0];
+      a.textContent = muc[1];
+      ds.appendChild(a);
+      ma[muc[0]] = a;
+    });
+  });
+  function hienTai() {
+    var h = location.hash.slice(1);
+    return ma[h] ? h : 'GB1CheckIn';
+  }
+  function danhDau(m) {
+    Object.keys(ma).forEach(function (k) {
+      if (k === m) ma[k].setAttribute('aria-current', 'page');
+      else ma[k].removeAttribute('aria-current');
+    });
+  }
+  function mo() {
+    var m = hienTai();
+    danhDau(m);
+    var w = khung.contentWindow;
+    if (w && /giaoban\.html/.test(w.location.pathname)) {
+      if (w.location.hash !== '#' + m) w.location.hash = m;
+    } else khung.src = '../../giaoban.html#' + m;
+  }
+  khung.addEventListener('load', function () {
+    var d = khung.contentDocument;
+    if (!d) return;
+    var kieu = d.createElement('style');
+    kieu.textContent = '.pl-bar,.pl-hien-lai{display:none!important}';
+    d.head.appendChild(kieu);
+    d.querySelectorAll('a[target]').forEach(function (a) { a.removeAttribute('target'); });
+    khung.contentWindow.addEventListener('hashchange', function () {
+      var m = khung.contentWindow.location.hash.slice(1);
+      if (ma[m] && m !== hienTai()) history.replaceState(null, '', '#' + m);
+      if (ma[m]) danhDau(m);
+    });
+    khung.contentWindow.dispatchEvent(new Event('resize'));
+  });
+  function datMenu(an) { document.body.classList.toggle('an', an); }
+  document.getElementById('an').addEventListener('click', function () { datMenu(true); });
+  document.getElementById('mo').addEventListener('click', function () { datMenu(false); });
+  ds.addEventListener('click', function (e) { if (e.target.tagName === 'A' && hep.matches) datMenu(true); });
+  document.getElementById('moi').addEventListener('click', function () {
+    var n = khung.contentDocument && khung.contentDocument.getElementById('pl-moi');
+    if (n) n.click();
+  });
+  window.addEventListener('hashchange', mo);
+  if (hep.matches) datMenu(true);
+  mo();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(function () {});
+})();
+</script>
 </body>
 </html>
