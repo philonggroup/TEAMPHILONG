@@ -1,7 +1,7 @@
 'use strict';
 
 const PREFIX = 'cardiy-meeting-';
-const CACHE = PREFIX+'v100';
+const CACHE = PREFIX+'v101';
 const FILES = [
   './index.html','./manhinh.html','./plg-plan-love-grow.png','./manifest.webmanifest','./app-180.png','./app-192.png','./app-512.png',
 ];

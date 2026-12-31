@@ -15,10 +15,19 @@
 html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
 body{display:flex;height:100dvh;overflow:hidden;background:#f4f6f9}
 #menu{width:280px;flex:none;background:#0c203f;color:#fff;display:flex;flex-direction:column;min-height:0}
-#menu img{width:110px;height:auto;margin:14px auto 6px;border-radius:8px}
+.dau{display:flex;gap:10px;align-items:center;padding:12px 14px 4px}
+.dau img{width:52px;height:auto;border-radius:8px}
+.dau b{display:block;font-size:15px;letter-spacing:.5px}
+#tuan{display:block;font-size:12px;color:#b9cce3;line-height:1.4}
+#viec{flex:none;max-height:24dvh;overflow:auto;margin:6px 10px 0;padding:8px 11px;border-radius:8px;background:#17365d;font-size:12px;line-height:1.4}
+#viec:empty{display:none}
+#viec div{padding:5px 0;border-top:1px solid rgba(255,255,255,.14)}
+#viec div:first-child{border-top:0;font-size:11px;color:#b9cce3}
+#viec span{color:#b9cce3}
 #ds{flex:1;overflow:auto;padding:0 10px}
 #ds h2{font-size:12px;color:#8ea6c6;margin:16px 8px 6px;font-weight:700}
-#ds a{display:block;padding:9px 10px;border-radius:8px;color:#e8eef7;text-decoration:none;font-size:14px;line-height:1.35}
+#ds a{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:9px 10px;border-radius:8px;color:#e8eef7;text-decoration:none;font-size:14px;line-height:1.35}
+#ds a small{font-size:12px;opacity:.75;flex:none}
 #ds a:hover{background:#17365d}
 #ds a[aria-current="page"]{background:#2f6fd6;color:#fff;font-weight:700}
 #menu button,#mo{font:inherit;font-weight:700;font-size:13px;border:1px solid #2f4a70;background:#17365d;color:#fff;border-radius:8px;padding:9px 12px;cursor:pointer}
@@ -35,8 +44,9 @@ body.an #mo{display:block}
 </head>
 <body>
 <nav id="menu" aria-label="Màn giao ban">
-  <img src="plg-plan-love-grow.png" alt="PLG — PLAN • LOVE • GROW">
+  <div class="dau"><img src="plg-plan-love-grow.png" alt="PLG — PLAN • LOVE • GROW"><div><b>PHI LONG AUTO</b><span id="tuan"></span></div></div>
   <div id="ds"></div>
+  <div id="viec"></div>
   <div class="chan"><button type="button" id="moi">⟳ Làm mới số</button><button type="button" id="an">Ẩn menu</button></div>
 </nav>
 <button type="button" id="mo">☰ Menu</button>
@@ -110,9 +120,14 @@ body.an #mo{display:block}
     var d = khung.contentDocument;
     if (!d) return;
     var kieu = d.createElement('style');
-    kieu.textContent = '.pl-bar,.pl-hien-lai{display:none!important}';
+    kieu.textContent = '.pl-bar,.pl-hien-lai,.pl-screen div[style*="width: 226px"]{display:none!important}';
     d.head.appendChild(kieu);
     d.querySelectorAll('a[target]').forEach(function (a) { a.removeAttribute('target'); });
+    gop(d);
+    new khung.contentWindow.MutationObserver(function () {
+      clearTimeout(hen);
+      hen = setTimeout(function () { gop(d); }, 300);
+    }).observe(d.body, { childList: true, characterData: true, subtree: true });
     khung.contentWindow.addEventListener('hashchange', function () {
       var m = khung.contentWindow.location.hash.slice(1);
       if (ma[m] && m !== hienTai()) history.replaceState(null, '', '#' + m);
@@ -120,6 +135,26 @@ body.an #mo{display:block}
     });
     khung.contentWindow.dispatchEvent(new Event('resize'));
   });
+  // Gộp thanh bên của màn giao ban vào menu này: tuần họp, thời lượng, việc sau họp
+  var hen;
+  function gop(d) {
+    Object.keys(ma).forEach(function (k) {
+      var man = d.getElementById('sc-' + k);
+      var giay = man ? +man.getAttribute('data-total') : 0;
+      var o = ma[k].querySelector('small');
+      if (giay && !o) { o = document.createElement('small'); ma[k].appendChild(o); }
+      if (o) o.textContent = giay / 60 + "'";
+    });
+    var t = d.querySelector('[data-k="nhan.sidebar"]');
+    if (t) {
+      var moiT = t.innerHTML;
+      if (document.getElementById('tuan').innerHTML !== moiT) document.getElementById('tuan').innerHTML = moiT;
+    }
+    var nhan = Array.prototype.filter.call(d.querySelectorAll('.pl-screen div'), function (x) {
+      return !x.children.length && /^VIỆC XỬ LÝ SAU HỌP \(/.test(x.textContent.trim());
+    })[0];
+    if (nhan) document.getElementById('viec').innerHTML = nhan.parentNode.innerHTML;
+  }
   function datMenu(an) { document.body.classList.toggle('an', an); }
   document.getElementById('an').addEventListener('click', function () { datMenu(true); });
   document.getElementById('mo').addEventListener('click', function () { datMenu(false); });
