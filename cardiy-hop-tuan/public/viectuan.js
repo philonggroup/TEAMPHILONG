@@ -55,6 +55,8 @@
           if (!ten) continue;
           var tt = gon(v[i][c['trang_thai']]).replace(/^\d+\./, '').trim();
           var d = ngay(v[i][c['deadline']]);
+          /* chỉ việc có hạn từ 2027 */
+          if (new Date().getFullYear() >= 2027 && !(d && d.getFullYear() >= 2027)) continue;
           var m = ten.match(/^(CN[123])\s*·\s*/);
           var way = gon(v[i][c['loai_cong_viec']]);
           var mw = way.match(/Way\s*(\d)/i);
@@ -190,4 +192,5 @@
   else doc();
   setInterval(ve, 2500);
   setInterval(doc, 120000);
+  window.addEventListener('pl-nap-lai', doc);
 })();

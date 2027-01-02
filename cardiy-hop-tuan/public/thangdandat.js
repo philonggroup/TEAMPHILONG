@@ -183,6 +183,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tai);
   else tai();
   setInterval(tai, 180000);
+  window.addEventListener('pl-nap-lai', tai);
   /* 2027: vẽ lại ngay khi API trả số */
   if (NAM >= 2027) {
     var cho = setInterval(function () { if (window.DU_LIEU) { clearInterval(cho); tai(); } }, 1000);

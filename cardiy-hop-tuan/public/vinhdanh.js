@@ -657,6 +657,11 @@ function keo(){
 
 function khoiDong(){
   if (!document.getElementById('vd-than')) return;
+  /* bảng nhân sự đang trỏ vào file 2026: sang 2027 không đọc nữa */
+  if (new Date().getFullYear() >= 2027) {
+    document.getElementById('vd-than').innerHTML = '<div style="padding:24px;font-weight:700;color:#6B4500">Vinh danh: chưa nối số từng người từ file X10 2027.</div>';
+    return;
+  }
   ve();
   keo();
   setInterval(veHuyHieu, 10000);
@@ -671,6 +676,6 @@ else khoiDong();
   if (new Date().getFullYear() < 2027) return;
   setInterval(function () {
     var b = document.querySelector('#sc-GB4VinhDanh .pl-badge-nguon');
-    if (b) { b.textContent = 'SỐ THÁNG 12/2026 · CHƯA NỐI X10'; b.style.background = '#FFF2CC'; b.style.color = '#6B4500'; }
+    if (b) { b.textContent = 'CHƯA NỐI SỐ 2027'; b.style.background = '#FFF2CC'; b.style.color = '#6B4500'; }
   }, 1500);
 })();

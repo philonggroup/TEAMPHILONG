@@ -49,9 +49,9 @@
   /* quy ước màu Tracy chốt: <70 đỏ · 70-90 vàng · 90-100 xanh · >100 tím */
   function hang(p) {
     if (p === null) return { chu: 'CHƯA ĐO', nen: '#EEF2F6', mau: '#5F6B7A' };
-    if (p < 70)  return { chu: 'ĐUỐI',  nen: '#FBE4E2', mau: '#B42318' };
-    if (p < 90)  return { chu: 'ĐƯỢC',  nen: '#FFF2CC', mau: '#B4600A' };
-    if (p <= 100) return { chu: 'ĐẠT',  nen: '#E7F5EC', mau: '#1E6B3A' };
+    if (p < 90)  return { chu: 'ĐUỐI',  nen: '#FBE4E2', mau: '#B42318' };
+    if (p < 100)  return { chu: 'ĐƯỢC',  nen: '#FFEAD5', mau: '#B54708' };
+    if (p <= 110) return { chu: 'ĐẠT',  nen: '#E7F5EC', mau: '#1E6B3A' };
     return { chu: 'ĐỈNH', nen: '#EDE4FB', mau: '#6D28D9' };
   }
 

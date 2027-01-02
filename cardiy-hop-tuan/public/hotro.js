@@ -79,6 +79,7 @@
         for (var i = 1; i < v.length; i++) {
           var noi = gon(v[i][c['noi_dung']]);
           if (!noi) continue;
+          if (new Date().getFullYear() >= 2027 && !/2027/.test(gon(v[i][c['ngay_gui']]))) continue;
           var hien = gon(v[i][c['hien_thi']]).toUpperCase();
           if (hien === 'FALSE' || hien === '0') continue;
           var tt = gon(v[i][c['trang_thai']]);
@@ -242,4 +243,5 @@
   /* tự làm mới cùng nhịp với trang */
   var nhip = (window.CAU_HINH && window.CAU_HINH.TU_LAM_MOI) || 180;
   if (nhip > 0) setInterval(chay, nhip * 1000);
+  window.addEventListener('pl-nap-lai', chay);
 })();
